@@ -1,0 +1,102 @@
+stateDiagram-v2
+
+%% State machine of Motor_Proc for a motor with run feedback. A motor without it
+%% follows motor_stateless.schematex. The SCL files and motor_state.drawio follow
+%% both files. After a change, "deno task check" checks the SCL files.
+%%
+%% Syntax: FROM --> TO : event, event [condition] / action
+%%   ! not, & and. One of several events is enough, the condition applies to all
+%%   of them: (event | event) & condition. Other conditions go on a line of their own.
+%%
+%% Rules
+%%   1. Every PLC cycle takes at most one transition. Within a state the first
+%%      matching line wins, so the order of the lines is the priority.
+%%   2. Commands are reset as soon as they are read. If several commands are
+%%      present in the same cycle, only the first of E_stop_CMD, stop_CMD,
+%%      start_CMD is kept.
+%%   3. "entry" runs once when the state is entered, "do" runs in every cycle while
+%%      the state is active. The action of a transition runs before both. A
+%%      transition from a state to itself runs "entry" again.
+%%   4. stateless is a fixed property of the motor, not switched while running.
+%%   5. A PLC restart is not a transition: the state machine continues with the
+%%      retained state and variables. [*] only applies to a new instance DB.
+%%
+%% Signals
+%%   run_signal   run feedback is on
+%%   stop_signal  run feedback is off
+%%   was_running  run_signal of the previous cycle
+%%   overtime     over_time has elapsed since the last restart_timer
+%%   emergency    the current or last stop is an emergency stop
+
+%% ---- motor with run feedback (!stateless) ----
+state WITH_FEEDBACK {
+  [*] --> UNKNOWN : / run_coil := FALSE
+
+  state UNKNOWN {
+    do / start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 0
+    %% run_coil keeps its value
+  }
+  UNKNOWN --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
+  UNKNOWN --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
+  UNKNOWN --> STARTING : start_CMD [enable_run & remote & !error & stop_signal]
+  UNKNOWN --> RUNNING : run_signal
+  UNKNOWN --> STOPED : stop_signal
+
+  state STOPED {
+    do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 1
+  }
+  STOPED --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
+  STOPED --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
+  STOPED --> RUNNING : run_signal
+  STOPED --> STARTING : start_CMD [enable_run & remote & !error & stop_signal]
+
+  state STARTING {
+    entry / restart_timer
+    do / run_coil := TRUE, start_coil := TRUE, stop_coil := FALSE, E_stop_coil := FALSE, state := 2
+  }
+  STARTING --> STOPPING : E_stop_CMD / emergency := TRUE
+  STARTING --> STOPPING : stop_CMD [remote & !error] / emergency := FALSE
+  STARTING --> RUNNING : run_signal [!was_running]
+  STARTING --> RUNNING : overtime, !enable_run, !remote, error [run_signal]
+  STARTING --> STOPED : !enable_run, !remote [stop_signal]
+  STARTING --> STOPED : overtime [error & stop_signal]
+  STARTING --> START_FAILURE : overtime [stop_signal]
+
+  state START_FAILURE {
+    do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 16
+  }
+  START_FAILURE --> STOPPING : E_stop_CMD / emergency := TRUE
+  START_FAILURE --> STOPPING : stop_CMD [remote & !error] / emergency := FALSE
+  START_FAILURE --> RUNNING : run_signal
+  START_FAILURE --> STOPED : !enable_run, !remote, error
+  START_FAILURE --> STARTING : start_CMD [enable_run & remote & !error & stop_signal]
+
+  state RUNNING {
+    do / run_coil := TRUE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 4
+  }
+  RUNNING --> STOPED : stop_signal
+  RUNNING --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
+  RUNNING --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
+
+  state STOPPING {
+    entry / restart_timer
+    do / run_coil := FALSE, start_coil := FALSE, stop_coil := TRUE, E_stop_coil := emergency, state := 8
+  }
+  STOPPING --> STARTING : start_CMD [enable_run & remote & !error & !emergency]
+  STOPPING --> STOPED : stop_signal [was_running]
+  STOPPING --> STOPPING : E_stop_CMD [!emergency] / emergency := TRUE
+  STOPPING --> STOPED : !remote, error [!emergency & stop_signal]
+  STOPPING --> STOPED : overtime [stop_signal]
+  STOPPING --> RUNNING : overtime [error & !emergency & run_signal]
+  STOPPING --> STOP_FAILURE : overtime [run_signal]
+  STOPPING --> RUNNING : !remote [!emergency & run_signal]
+
+  state STOP_FAILURE {
+    do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 32
+  }
+  STOP_FAILURE --> STOPED : stop_signal
+  STOP_FAILURE --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
+  STOP_FAILURE --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
+  STOP_FAILURE --> STARTING : start_CMD [enable_run & remote & !error & !emergency]
+  STOP_FAILURE --> RUNNING : !remote, error [!emergency]
+}
