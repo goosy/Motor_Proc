@@ -95,7 +95,7 @@ END_IF;
 
 CASE #_state OF
   #UNKNOWN:
-    IF #stop_request AND NOT #stop_signal THEN
+    IF #E_stop_request OR (#stop_request AND NOT #stop_signal) THEN
       #_state := #STOPPING;
     ELSIF #start_request AND NOT #run_signal THEN
       #_state := #STARTING;
@@ -105,7 +105,7 @@ CASE #_state OF
       #_state := #STOPED;
     END_IF;
   #STOPED:
-    IF #run_signal AND #stop_request THEN
+    IF #E_stop_request OR (#run_signal AND #stop_request) THEN
       #_state := #STOPPING;
     ELSIF #run_signal THEN
       #_state := #RUNNING;
@@ -141,7 +141,9 @@ CASE #_state OF
       #_state := #STARTING;
     END_IF;
   #RUNNING:
-    IF #stop_signal THEN
+    IF #E_stop_request THEN // an emergency stop does not need the run feedback
+      #_state := #STOPPING;
+    ELSIF #stop_signal THEN
       #_state := #STOPED;
     ELSIF #stop_request THEN
       #_state := #STOPPING;
@@ -151,11 +153,11 @@ CASE #_state OF
     // run_signal or the timeout ends the stop.
     IF #start_request AND NOT #emergency THEN
       #_state := #STARTING;
-    ELSIF #stop_signal AND #was_running THEN
-      #_state := #STOPED;
     ELSIF #E_stop_request AND NOT #emergency THEN // normal stop becomes emergency stop
       #emergency := TRUE;
       #delayon(IN := FALSE, PT := #delaytime);
+    ELSIF #stop_signal AND #was_running THEN
+      #_state := #STOPED;
     ELSIF (#blocked AND NOT #emergency) OR #delayon.Q THEN
       IF #stateless THEN
         #_state := #UNKNOWN;
@@ -172,7 +174,9 @@ CASE #_state OF
       END_IF;
     END_IF;
   #STOP_FAILURE:
-    IF #stop_signal THEN
+    IF #E_stop_request THEN // an emergency stop does not need the run feedback
+      #_state := #STOPPING;
+    ELSIF #stop_signal THEN
       #_state := #STOPED;
     ELSIF #stop_request THEN
       #_state := #STOPPING;

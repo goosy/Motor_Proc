@@ -36,7 +36,7 @@ state WITH_FEEDBACK {
     do / start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 0
     %% run_coil keeps its value
   }
-  UNKNOWN --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
+  UNKNOWN --> STOPPING : E_stop_CMD / emergency := TRUE
   UNKNOWN --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
   UNKNOWN --> STARTING : start_CMD [enable_run & remote & !error & stop_signal]
   UNKNOWN --> RUNNING : run_signal
@@ -45,7 +45,7 @@ state WITH_FEEDBACK {
   state STOPED {
     do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 1
   }
-  STOPED --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
+  STOPED --> STOPPING : E_stop_CMD / emergency := TRUE
   STOPED --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
   STOPED --> RUNNING : run_signal
   STOPED --> STARTING : start_CMD [enable_run & remote & !error & stop_signal]
@@ -74,17 +74,19 @@ state WITH_FEEDBACK {
   state RUNNING {
     do / run_coil := TRUE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 4
   }
+  RUNNING --> STOPPING : E_stop_CMD / emergency := TRUE
   RUNNING --> STOPED : stop_signal
-  RUNNING --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
   RUNNING --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
 
   state STOPPING {
     entry / restart_timer
     do / run_coil := FALSE, start_coil := FALSE, stop_coil := TRUE, E_stop_coil := emergency, state := 8
+    %% Without a falling edge of the run feedback (the motor was already off, or
+    %% the feedback is lost), the stop signals last until over_time elapses.
   }
   STOPPING --> STARTING : start_CMD [enable_run & remote & !error & !emergency]
-  STOPPING --> STOPED : stop_signal [was_running]
   STOPPING --> STOPPING : E_stop_CMD [!emergency] / emergency := TRUE
+  STOPPING --> STOPED : stop_signal [was_running]
   STOPPING --> STOPED : !remote, error [!emergency & stop_signal]
   STOPPING --> STOPED : overtime [stop_signal]
   STOPPING --> RUNNING : overtime [error & !emergency & run_signal]
@@ -94,8 +96,8 @@ state WITH_FEEDBACK {
   state STOP_FAILURE {
     do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 32
   }
+  STOP_FAILURE --> STOPPING : E_stop_CMD / emergency := TRUE
   STOP_FAILURE --> STOPED : stop_signal
-  STOP_FAILURE --> STOPPING : E_stop_CMD [run_signal] / emergency := TRUE
   STOP_FAILURE --> STOPPING : stop_CMD [remote & !error & run_signal] / emergency := FALSE
   STOP_FAILURE --> STARTING : start_CMD [enable_run & remote & !error & !emergency]
   STOP_FAILURE --> RUNNING : !remote, error [!emergency]
