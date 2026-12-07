@@ -1,3 +1,9 @@
 # production
 AS/
 *.png
+
+# Deno
+deno.lock
+
+# S7 project
+s7pro/

@@ -29,7 +29,7 @@ stateDiagram-v2
 %%   emergency    the current or last stop is an emergency stop
 
 %% ---- motor with run feedback (!stateless) ----
-state WITH_FEEDBACK {
+state MOTOR_STATE {
   [*] --> UNKNOWN : / run_coil := FALSE
 
   state UNKNOWN {
