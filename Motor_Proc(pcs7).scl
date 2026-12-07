@@ -114,10 +114,6 @@ END_VAR
 VAR_TEMP
 was_running : BOOL;      // run_signal of the previous cycle
 blocked : BOOL;          // local mode or motor error
-start_blocked : BOOL;    // start not allowed
-E_stop_request : BOOL;   // emergency stop command of this cycle
-stop_request : BOOL;     // valid stop or emergency stop command of this cycle
-start_request : BOOL;    // valid start command of this cycle
 last_state : INT;        // _state of the previous cycle
 END_VAR
 
@@ -133,17 +129,16 @@ was_running := run_signal;
 run_signal := run AND NOT stateless;
 stop_signal := NOT run AND NOT stateless;
 blocked := NOT remote OR error;
-start_blocked := blocked OR NOT enable_run;
 
-// Commands are reset as soon as they are read. Priority of commands in the same
-// cycle: E_stop_CMD > stop_CMD > start_CMD. Between STARTING and STOPPING the
-// last command decides, but a start command does not cancel an emergency stop.
-E_stop_request := E_stop_CMD;
-stop_request := E_stop_CMD OR (stop_CMD AND NOT blocked);
-start_request := start_CMD AND NOT start_blocked AND NOT stop_request;
-start_CMD := FALSE;
-stop_CMD := FALSE;
-E_stop_CMD := FALSE;
+// **** events, see Events in motor_state.schematex ****
+// From here on a command is the event left after filtering, not the input.
+// E_stop_CMD is never discarded.
+stop_CMD := stop_CMD AND NOT blocked;
+start_CMD := start_CMD AND NOT blocked AND enable_run;
+// keep first: E_stop_CMD, stop_CMD, start_CMD. A stop that cannot act still
+// beats a start.
+stop_CMD := stop_CMD AND NOT E_stop_CMD;
+start_CMD := start_CMD AND NOT E_stop_CMD AND NOT stop_CMD;
 
 // timeout of STARTING and STOPPING
 delayon(IN := (_state = STARTING) OR (_state = STOPPING), PT := delaytime);
@@ -157,9 +152,9 @@ END_IF;
 
 CASE _state OF
   UNKNOWN:
-    IF E_stop_request OR (stop_request AND NOT stop_signal) THEN
+    IF E_stop_CMD OR (stop_CMD AND NOT stop_signal) THEN
       _state := STOPPING;
-    ELSIF start_request AND NOT run_signal THEN
+    ELSIF start_CMD AND NOT run_signal THEN
       _state := STARTING;
     ELSIF run_signal THEN
       _state := RUNNING;
@@ -167,21 +162,21 @@ CASE _state OF
       _state := STOPED;
     END_IF;
   STOPED:
-    IF E_stop_request OR (run_signal AND stop_request) THEN
+    IF E_stop_CMD OR (stop_CMD AND run_signal) THEN
       _state := STOPPING;
     ELSIF run_signal THEN
       _state := RUNNING;
-    ELSIF start_request THEN
+    ELSIF start_CMD THEN
       _state := STARTING;
     END_IF;
   STARTING:
     // After STOPPING the motor may still be running: only a rising run_signal
     // or the timeout ends the start.
-    IF stop_request THEN
+    IF E_stop_CMD OR stop_CMD THEN
       _state := STOPPING;
     ELSIF run_signal AND NOT was_running THEN
       _state := RUNNING;
-    ELSIF start_blocked OR delayon.Q THEN
+    ELSIF blocked OR NOT enable_run OR delayon.Q THEN
       IF stateless THEN
         _state := UNKNOWN;
       ELSIF run_signal THEN
@@ -193,29 +188,29 @@ CASE _state OF
       END_IF; // a motor error waits for the run feedback
     END_IF;
   START_FAILURE:
-    IF stop_request THEN
+    IF E_stop_CMD OR stop_CMD THEN
       _state := STOPPING;
     ELSIF run_signal THEN
       _state := RUNNING;
-    ELSIF start_blocked THEN
+    ELSIF blocked OR NOT enable_run THEN
       _state := STOPED;
-    ELSIF start_request THEN
+    ELSIF start_CMD THEN
       _state := STARTING;
     END_IF;
   RUNNING:
-    IF E_stop_request THEN // an emergency stop does not need the run feedback
+    IF E_stop_CMD THEN // an emergency stop does not need the run feedback
       _state := STOPPING;
     ELSIF stop_signal THEN
       _state := STOPED;
-    ELSIF stop_request THEN
+    ELSIF stop_CMD THEN
       _state := STOPPING;
     END_IF;
   STOPPING:
     // After STARTING the motor may still be about to run: only a falling
     // run_signal or the timeout ends the stop.
-    IF start_request AND NOT emergency THEN
+    IF start_CMD AND NOT emergency THEN
       _state := STARTING;
-    ELSIF E_stop_request AND NOT emergency THEN // normal stop becomes emergency stop
+    ELSIF E_stop_CMD AND NOT emergency THEN // normal stop becomes emergency stop
       emergency := TRUE;
       delayon(IN := FALSE, PT := delaytime);
     ELSIF stop_signal AND was_running THEN
@@ -236,13 +231,13 @@ CASE _state OF
       END_IF;
     END_IF;
   STOP_FAILURE:
-    IF E_stop_request THEN // an emergency stop does not need the run feedback
+    IF E_stop_CMD THEN // an emergency stop does not need the run feedback
       _state := STOPPING;
     ELSIF stop_signal THEN
       _state := STOPED;
-    ELSIF stop_request THEN
+    ELSIF stop_CMD THEN
       _state := STOPPING;
-    ELSIF start_request AND NOT emergency THEN
+    ELSIF start_CMD AND NOT emergency THEN
       _state := STARTING;
     ELSIF blocked AND NOT emergency THEN
       _state := RUNNING;
@@ -253,7 +248,7 @@ END_CASE;
 IF _state <> last_state THEN
   delayon(IN := FALSE, PT := delaytime);
   IF _state = STOPPING THEN
-    emergency := E_stop_request;
+    emergency := E_stop_CMD;
   END_IF;
 END_IF;
 
@@ -265,5 +260,11 @@ start_coil := _state = STARTING;
 stop_coil := _state = STOPPING; // also in an emergency stop
 E_stop_coil := (_state = STOPPING) AND emergency;
 state := _state;
+
+// **** end of cycle ****
+// the commands are reset when the block ends
+start_CMD := FALSE;
+stop_CMD := FALSE;
+E_stop_CMD := FALSE;
 
 END_FUNCTION_BLOCK

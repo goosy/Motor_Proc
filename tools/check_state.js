@@ -42,8 +42,7 @@ function load_scl(variant) {
 }
 
 const TEMPS = {
-    blocked: false, start_blocked: false, stop_request: false, start_request: false, E_stop_request: false,
-    last_state: 0, stop_signal: false, start_coil: false, stop_coil: false, E_stop_coil: false, state: 0,
+    blocked: false, last_state: 0, stop_signal: false, start_coil: false, stop_coil: false, E_stop_coil: false, state: 0,
 };
 
 // The first delayon call reports overtime, a later call with IN := FALSE restarts the timer.

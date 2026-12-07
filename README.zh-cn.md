@@ -20,6 +20,11 @@
 
 ## 状态机要点
 
+- 命令在转移之前统一过滤，见 `motor_state.schematex` 的 Events 段：
+  - 本地模式或电机故障（blocked）时，只有急停 `E_stop_CMD` 起作用，`stop_CMD` 和 `start_CMD` 被丢弃；
+  - 没有 `enable_run` 时，`start_CMD` 也被丢弃；
+  - 同一周期有多个命令时，只保留 `E_stop_CMD`、`stop_CMD`、`start_CMD` 中的第一个；起不了作用的停止命令（电机已停）仍然压过启动命令，所以同一周期的停止和启动不会启动电机。
+- 电机故障不改变正在运行或已停的电机：保护性停机由电机自身完成，本块跟随运行反馈。
 - STOPPING 遇故障不取消停止，等运行信号消失；超时后按运行反馈转 RUNNING 或 STOPED。本地模式立即取消。
 - STARTING 遇故障对称处理。
 - 故障不强制转 UNKNOWN。

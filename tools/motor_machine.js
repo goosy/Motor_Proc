@@ -6,11 +6,37 @@
 
 // the root of the repository, which holds the state machine and SCL files
 const root = new URL('../', import.meta.url);
+export const read = name => Deno.readTextFileSync(new URL(name, root));
 
 export const STATES = { UNKNOWN: 0, STOPED: 1, STARTING: 2, RUNNING: 4, STOPPING: 8, START_FAILURE: 16, STOP_FAILURE: 32 };
 export const STATELESS_STATES = [STATES.UNKNOWN, STATES.STARTING, STATES.STOPPING];
 export const TIMED_STATES = [STATES.STARTING, STATES.STOPPING];
-export const COMMANDS = ['E_stop_CMD', 'stop_CMD', 'start_CMD']; // in order of priority
+// The Events lines of motor_state.schematex: { names, steps }. names is the
+// command inputs in the order of priority; a step is { discard, cond } or
+// { keep_first: true }.
+function parse_events() {
+    const file = 'motor_state.schematex';
+    let names = null;
+    const steps = [];
+    for (const raw of read(file).split('\n')) {
+        let m;
+        if ((m = raw.match(/^%%\s+events (\w+(?:, \w+)*)$/))) {
+            if (names) throw Error(`${file}: more than one events line`);
+            names = m[1].split(', ');
+        } else if ((m = raw.match(/^%%\s+discard (\w+) \[([^\]]+)\]$/))) {
+            steps.push({ discard: m[1], cond: m[2] });
+        } else if (/^%%\s+keep first$/.test(raw)) {
+            steps.push({ keep_first: true });
+        }
+    }
+    if (!names) throw Error(`${file}: no events line`);
+    for (const step of steps) {
+        if (step.discard && !names.includes(step.discard)) throw Error(`${file}: discard of an unknown event ${step.discard}`);
+    }
+    return { names, steps };
+}
+const EVENTS = parse_events();
+export const COMMANDS = EVENTS.names; // in order of priority
 // The bit k of a case number is the input INPUTS[k].
 export const INPUTS = [
     'run', 'remote', 'enable_run', 'error', ...COMMANDS,
@@ -18,7 +44,6 @@ export const INPUTS = [
 ];
 export const OUTPUTS = ['state', 'run_coil', 'start_coil', 'stop_coil', 'E_stop_coil', 'emergency'];
 
-export const read = name => Deno.readTextFileSync(new URL(name, root));
 export const state_name = code => Object.keys(STATES).find(k => STATES[k] === code);
 
 // Every possible start of a cycle: each state with each combination of inputs,
@@ -88,14 +113,22 @@ function assign(target, action) {
 export function run_machine(machines, input, taken) {
     const machine = machines[machine_name(input)];
     const name = state_name(input._state);
-    const signals = { ...input, run_signal: input.run, stop_signal: !input.run };
-    const command = COMMANDS.find(c => input[c]);
-    for (const c of COMMANDS) signals[c] = c === command;
+    const signals = { ...input, run_signal: input.run, stop_signal: !input.run, blocked: !input.remote || input.error };
     const value = term => {
-        const key = term.replace('!', '');
+        const key = term.trim().replace('!', '');
         if (!(key in signals)) throw Error('undefined signal ' + key);
-        return term.startsWith('!') ? !signals[key] : signals[key];
+        return term.trim().startsWith('!') ? !signals[key] : signals[key];
     };
+    // the command events, filtered as the Events lines say
+    for (const c of COMMANDS) signals[c] = !!input[c];
+    for (const step of EVENTS.steps) {
+        if (step.keep_first) {
+            const first = COMMANDS.find(c => signals[c]);
+            for (const c of COMMANDS) signals[c] = c === first;
+        } else if (step.cond.split('|').some(alt => alt.split('&').every(value))) {
+            signals[step.discard] = false;
+        }
+    }
     const transition = (machine.transitions[name] ?? []).find(t => t.events.some(value) && t.guard.every(value));
     const output = { run_coil: input.run_coil, emergency: input.emergency, restart: false };
     let to = name;

@@ -1,6 +1,6 @@
 <mxfile host="65bd71144e">
     <diagram id="dYf4m5sFDM5hpHpDdVcf" name="第 1 页">
-        <mxGraphModel dx="1263" dy="941" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+        <mxGraphModel dx="2235" dy="1720" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
             <root>
                 <mxCell id="0"/>
                 <mxCell id="1" parent="0"/>
@@ -68,7 +68,7 @@
                 <mxCell id="ms-e3" edge="1" parent="1" source="ms-start_failure" style="endArrow=classic;html=1;rounded=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" target="ms-starting">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e3-label" connectable="0" parent="ms-e3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [enable_run&lt;/div&gt;&lt;div&gt;&amp;amp; remote &amp;amp; !error &amp;amp; stop_signal]&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e3-label" connectable="0" parent="ms-e3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [stop_signal]&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint as="offset"/>
                     </mxGeometry>
@@ -92,7 +92,7 @@
                 <mxCell id="ms-e6" edge="1" parent="1" source="ms-start_failure" style="endArrow=classic;html=1;rounded=0;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.1;entryY=0;entryDx=0;entryDy=0;" target="ms-stopping">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e6-label" connectable="0" parent="ms-e6" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [remote &amp;amp; !error]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e6-label" connectable="0" parent="ms-e6" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="-0.56" as="geometry">
                         <mxPoint x="-44" y="-58" as="offset"/>
                     </mxGeometry>
@@ -102,7 +102,7 @@
                         <mxPoint x="930" y="200" as="sourcePoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="ms-e7-label" connectable="0" parent="ms-e7" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [enable_run&lt;/div&gt;&lt;div&gt;&amp;amp; remote &amp;amp; !error &amp;amp; stop_signal]&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e7-label" connectable="0" parent="ms-e7" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [stop_signal]&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint y="-11" as="offset"/>
                     </mxGeometry>
@@ -131,7 +131,7 @@
                 <mxCell id="ms-e12" edge="1" parent="1" source="ms-stopped" style="endArrow=classic;html=1;rounded=0;exitX=0.85;exitY=0;exitDx=0;exitDy=0;entryX=0;entryY=1;entryDx=0;entryDy=0;" target="ms-starting">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e12-label" connectable="0" parent="ms-e12" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [enable_run&lt;/div&gt;&lt;div&gt;&amp;amp; remote &amp;amp; !error &amp;amp; stop_signal]&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e12-label" connectable="0" parent="ms-e12" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [stop_signal]&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="0.5" as="geometry">
                         <mxPoint x="-60" y="44" as="offset"/>
                     </mxGeometry>
@@ -147,7 +147,7 @@
                 <mxCell id="ms-e14" edge="1" parent="1" source="ms-starting" style="endArrow=classic;html=1;rounded=0;exitX=0.42;exitY=1;exitDx=0;exitDy=0;entryX=0.42;entryY=0;entryDx=0;entryDy=0;" target="ms-stopping">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e14-label" connectable="0" parent="ms-e14" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [remote &amp;amp; !error]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e14-label" connectable="0" parent="ms-e14" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="-0.4" as="geometry">
                         <mxPoint x="-8" y="38" as="offset"/>
                     </mxGeometry>
@@ -155,7 +155,7 @@
                 <mxCell id="ms-e15" edge="1" parent="1" source="ms-stopping" style="endArrow=classic;html=1;rounded=0;exitX=0.58;exitY=0;exitDx=0;exitDy=0;entryX=0.58;entryY=1;entryDx=0;entryDy=0;" target="ms-starting">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e15-label" connectable="0" parent="ms-e15" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [enable_run&lt;/div&gt;&lt;div&gt;&amp;amp; remote &amp;amp; !error &amp;amp; !emergency]&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e15-label" connectable="0" parent="ms-e15" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [!emergency]&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="-0.4" as="geometry">
                         <mxPoint x="8" y="-23" as="offset"/>
                     </mxGeometry>
@@ -179,7 +179,7 @@
                         <mxPoint x="930" y="450" as="sourcePoint"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="ms-e18-label" connectable="0" parent="ms-e18" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [remote &amp;amp; !error &amp;amp; run_signal]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e18-label" connectable="0" parent="ms-e18" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [run_signal]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="0.4799" as="geometry">
                         <mxPoint x="35" y="-35" as="offset"/>
                     </mxGeometry>
@@ -206,7 +206,7 @@
                 <mxCell id="ms-e23" edge="1" parent="1" source="ms-stop_failure" style="endArrow=classic;html=1;rounded=0;exitX=0;exitY=0.45;exitDx=0;exitDy=0;entryX=1;entryY=0.45;entryDx=0;entryDy=0;" target="ms-stopping">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e23-label" connectable="0" parent="ms-e23" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [remote &amp;amp; !error &amp;amp; run_signal]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e23-label" connectable="0" parent="ms-e23" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [run_signal]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="10" y="-4" as="offset"/>
                     </mxGeometry>
@@ -230,7 +230,7 @@
                 <mxCell id="ms-e26" edge="1" parent="1" source="ms-stop_failure" style="endArrow=classic;html=1;rounded=0;exitX=0.2;exitY=0;exitDx=0;exitDy=0;entryX=0.75;entryY=1;entryDx=0;entryDy=0;" target="ms-starting">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e26-label" connectable="0" parent="ms-e26" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [enable_run&lt;/div&gt;&lt;div&gt;&amp;amp; remote &amp;amp; !error &amp;amp; !emergency]&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e26-label" connectable="0" parent="ms-e26" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [!emergency]&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="0.24" as="geometry">
                         <mxPoint x="-45" y="-86" as="offset"/>
                     </mxGeometry>
@@ -249,25 +249,25 @@
                     </mxGeometry>
                 </mxCell>
                 <mxCell id="ms-sl_starting" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=26;horizontal=1;collapsible=0;html=1;rounded=1;arcSize=12;whiteSpace=wrap;" value="starting" vertex="1">
-                    <mxGeometry height="120" width="210" x="300" y="880" as="geometry"/>
+                    <mxGeometry height="120" width="210" x="110" y="900" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-sl_starting-body" parent="ms-sl_starting" style="text;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=2;whiteSpace=wrap;overflow=hidden;fontFamily=Courier New;fontSize=11;connectable=0;" value="&lt;div&gt;entry / restart_timer&lt;/div&gt;&lt;div&gt;do / run_coil := TRUE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;start_coil := TRUE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;stop_coil := FALSE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;E_stop_coil := FALSE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;state := 2&lt;/div&gt;" vertex="1">
                     <mxGeometry height="94" width="210" y="26" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-sl_unknown" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=26;horizontal=1;collapsible=0;html=1;rounded=1;arcSize=12;whiteSpace=wrap;" value="unknown" vertex="1">
-                    <mxGeometry height="120" width="210" x="760" y="1140" as="geometry"/>
+                    <mxGeometry height="120" width="210" x="570" y="1160" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-sl_unknown-body" parent="ms-sl_unknown" style="text;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=2;whiteSpace=wrap;overflow=hidden;fontFamily=Courier New;fontSize=11;connectable=0;" value="&lt;div&gt;do / start_coil := FALSE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;stop_coil := FALSE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;E_stop_coil := FALSE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;state := 0&lt;/div&gt;" vertex="1">
                     <mxGeometry height="94" width="210" y="26" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-sl_stopping" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;startSize=26;horizontal=1;collapsible=0;html=1;rounded=1;arcSize=12;whiteSpace=wrap;" value="stopping" vertex="1">
-                    <mxGeometry height="120" width="210" x="300" y="1420" as="geometry"/>
+                    <mxGeometry height="120" width="210" x="110" y="1440" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-sl_stopping-body" parent="ms-sl_stopping" style="text;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=2;whiteSpace=wrap;overflow=hidden;fontFamily=Courier New;fontSize=11;connectable=0;" value="&lt;div&gt;entry / restart_timer&lt;/div&gt;&lt;div&gt;do / run_coil := FALSE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;start_coil := FALSE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;stop_coil := TRUE&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;E_stop_coil := emergency&lt;/div&gt;&lt;div&gt;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;state := 8&lt;/div&gt;" vertex="1">
                     <mxGeometry height="94" width="210" y="26" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-sl_init" parent="1" style="ellipse;html=1;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
-                    <mxGeometry height="20" width="20" x="855" y="1030" as="geometry"/>
+                    <mxGeometry height="20" width="20" x="665" y="1050" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-e28" edge="1" parent="1" source="ms-sl_init" style="endArrow=classic;html=1;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="ms-sl_unknown">
                     <mxGeometry relative="1" as="geometry"/>
@@ -280,7 +280,7 @@
                 <mxCell id="ms-e29" edge="1" parent="1" source="ms-sl_stopping" style="endArrow=classic;html=1;rounded=0;dashed=1;exitX=0.6;exitY=0;exitDx=0;exitDy=0;entryX=0.6;entryY=1;entryDx=0;entryDy=0;" target="ms-sl_starting">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e29-label" connectable="0" parent="ms-e29" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [enable_run&lt;/div&gt;&lt;div&gt;&amp;amp; remote &amp;amp; !error &amp;amp; !emergency]&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e29-label" connectable="0" parent="ms-e29" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [!emergency]&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="-0.5" as="geometry">
                         <mxPoint as="offset"/>
                     </mxGeometry>
@@ -288,7 +288,7 @@
                 <mxCell id="ms-e30" edge="1" parent="1" source="ms-sl_starting" style="endArrow=classic;html=1;rounded=0;dashed=1;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" target="ms-sl_stopping">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e30-label" connectable="0" parent="ms-e30" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [remote &amp;amp; !error]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e30-label" connectable="0" parent="ms-e30" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="-0.5" as="geometry">
                         <mxPoint as="offset"/>
                     </mxGeometry>
@@ -304,7 +304,7 @@
                 <mxCell id="ms-e32" edge="1" parent="1" source="ms-sl_unknown" style="endArrow=classic;html=1;rounded=0;dashed=1;exitX=0.4;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="ms-sl_stopping">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e32-label" connectable="0" parent="ms-e32" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [remote &amp;amp; !error]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e32-label" connectable="0" parent="ms-e32" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" x="-0.5" as="geometry">
                         <mxPoint as="offset"/>
                     </mxGeometry>
@@ -312,7 +312,7 @@
                 <mxCell id="ms-e33" edge="1" parent="1" source="ms-sl_unknown" style="endArrow=classic;html=1;rounded=0;dashed=1;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=0.9;entryY=1;entryDx=0;entryDy=0;" target="ms-sl_starting">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e33-label" connectable="0" parent="ms-e33" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD [enable_run&lt;/div&gt;&lt;div&gt;&amp;amp; remote &amp;amp; !error]&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e33-label" connectable="0" parent="ms-e33" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;start_CMD&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint as="offset"/>
                     </mxGeometry>
@@ -328,8 +328,8 @@
                 <mxCell id="ms-e35" edge="1" parent="1" source="ms-sl_stopping" style="endArrow=classic;html=1;rounded=0;curved=1;dashed=1;exitX=0.35;exitY=1;exitDx=0;exitDy=0;entryX=0.65;entryY=1;entryDx=0;entryDy=0;" target="ms-sl_stopping">
                     <mxGeometry relative="1" as="geometry">
                         <Array as="points">
-                            <mxPoint x="350" y="1585"/>
-                            <mxPoint x="450" y="1585"/>
+                            <mxPoint x="160" y="1605"/>
+                            <mxPoint x="260" y="1605"/>
                         </Array>
                     </mxGeometry>
                 </mxCell>
@@ -338,13 +338,13 @@
                         <mxPoint x="60" as="offset"/>
                     </mxGeometry>
                 </mxCell>
-                <mxCell id="ms-legend" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;spacingLeft=8;arcSize=6;" value="&lt;div&gt;说明：&lt;/div&gt;&lt;div&gt;状态框：名称，entry 进入时执行一次，do 每个周期执行&lt;/div&gt;&lt;div&gt;转换标注：事件 [条件] / 动作，多个事件任一发生即转换&lt;/div&gt;&lt;div&gt;汇合的箭头共用一个标注&lt;/div&gt;&lt;div&gt;同一状态的多条转换，优先级见 motor_state.schematex&lt;/div&gt;&lt;div&gt;restart_timer 重新开始计时，计满 over_time 为 overtime&lt;/div&gt;&lt;div&gt;unknown 中 run_coil 保持原值&lt;/div&gt;&lt;div&gt;第 1 页：有运行反馈 (!stateless)&lt;/div&gt;&lt;div&gt;第 2 页：无运行反馈 (stateless)&lt;/div&gt;" vertex="1">
-                    <mxGeometry height="180" width="335" x="720" y="1410" as="geometry"/>
+                <mxCell id="ms-legend" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;arcSize=6;" value="&lt;div&gt;说明：&lt;/div&gt;&lt;div&gt;状态框：名称，entry 进入时执行一次，do 每个周期执行&lt;/div&gt;&lt;div&gt;转换标注：事件 [条件] / 动作，多个事件任一发生即转换&lt;/div&gt;&lt;div&gt;汇合的箭头共用一个标注&lt;/div&gt;&lt;div&gt;同一状态的多条转换，优先级见 motor_state.schematex&lt;/div&gt;&lt;div&gt;命令是事件，转换前先过滤：blocked（!remote 或 error）时丢弃 stop_CMD、start_CMD；!enable_run 时也丢弃 start_CMD；剩下的按 E_stop、stop、start 的顺序只保留第一个&lt;/div&gt;&lt;div&gt;E_stop_CMD 从不丢弃；起不了作用的 stop_CMD（电机已停）也不丢弃，仍压过同一周期的 start_CMD&lt;/div&gt;&lt;div&gt;命令在块结束时清零&lt;/div&gt;&lt;div&gt;电机故障时本块不动作电机：保护性停机由电机自身完成，本块跟随运行反馈&lt;/div&gt;&lt;div&gt;restart_timer 重新开始计时，计满 over_time 为 overtime&lt;/div&gt;&lt;div&gt;unknown 中 run_coil 保持原值&lt;/div&gt;&lt;div&gt;第 1 页：有运行反馈 (!stateless)&lt;/div&gt;&lt;div&gt;第 2 页：无运行反馈 (stateless)&lt;/div&gt;" vertex="1">
+                    <mxGeometry height="290" width="335" x="780" y="1310" as="geometry"/>
                 </mxCell>
                 <mxCell id="ms-e21" edge="1" parent="1" source="ms-stopped" style="endArrow=classic;html=1;rounded=0;exitX=0.75;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" target="ms-stopping">
                     <mxGeometry relative="1" as="geometry"/>
                 </mxCell>
-                <mxCell id="ms-e21-label" connectable="0" parent="ms-e21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [remote &amp;amp; !error &amp;amp; run_signal]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
+                <mxCell id="ms-e21-label" connectable="0" parent="ms-e21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];" value="&lt;div&gt;E_stop_CMD&lt;/div&gt;&lt;div&gt;/ emergency := TRUE&lt;/div&gt;&lt;div&gt;stop_CMD [run_signal]&lt;/div&gt;&lt;div&gt;/ emergency := FALSE&lt;/div&gt;" vertex="1">
                     <mxGeometry relative="1" as="geometry">
                         <mxPoint x="-23" y="-33" as="offset"/>
                     </mxGeometry>

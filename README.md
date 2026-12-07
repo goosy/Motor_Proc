@@ -20,6 +20,11 @@ The two `.schematex` files are the only source of truth for the state machine; t
 
 ## State machine highlights
 
+- Commands are filtered before the transitions, in the Events section of `motor_state.schematex`:
+  - in local mode or with a motor error (blocked), only the emergency stop `E_stop_CMD` acts; `stop_CMD` and `start_CMD` are discarded;
+  - `start_CMD` is also discarded without `enable_run`;
+  - of several commands in the same cycle only the first of `E_stop_CMD`, `stop_CMD`, `start_CMD` is kept; a stop that cannot act (the motor is already stopped) still beats a start, so a stop and a start in the same cycle never start the motor.
+- A motor error does not change a running or stopped motor: the motor's own protection stops it, and the block follows the run feedback.
 - A fault in STOPPING does not cancel the stop: it waits for the run signal to go off, and at the timeout goes to RUNNING or STOPED by the run feedback. Local mode cancels at once.
 - A fault in STARTING is handled the same way.
 - A fault does not force the state to UNKNOWN.
