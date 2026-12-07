@@ -5,6 +5,8 @@
 // common symbol table s7pro/symbols.asc, and
 // s7pro/Motor_Test(portal).scl for an S7-1200 or S7-1500 in TIA Portal (no
 // symbol table: Portal blocks are referenced by name).
+// It also copies the three Motor_Proc(*).scl into s7pro/. All .scl files in s7pro/
+// have CRLF line endings, in GBK for Step 7 and PCS7 and in UTF-8 with BOM for Portal.
 // s7pro/ also holds the S7 projects (*.zip, *.zapNN), which are not generated:
 // only the files named here are written, nothing is deleted.
 //
@@ -13,11 +15,28 @@
 // calls the FB and compares the outputs with the expected ones, which this script
 // computes from the state machine files and stores in a DB.
 
+import iconv from 'npm:iconv-lite@0.6';
 import { STATES, TIMED_STATES, INPUTS, cases, parse_machines, run_machine } from './motor_machine.js';
 
 // paths of the output files, relative to the root of the repository
 const root = new URL('../', import.meta.url);
 const OUT_DIR = 's7pro/';
+
+// The .scl files in s7pro/ have CRLF line endings and the encoding each Siemens
+// tool imports: GBK for Step 7 and PCS7, UTF-8 with BOM for Portal.
+const BOM = String.fromCharCode(0xFEFF);
+const CR = String.fromCharCode(0x0D);
+const LF = String.fromCharCode(0x0A);
+const ENCODINGS = {
+    step7: { encoding: 'gbk', bom: false },
+    pcs7: { encoding: 'gbk', bom: false },
+    portal: { encoding: 'utf8', bom: true },
+};
+function write_scl(name, text, platform) {
+    const { encoding, bom } = ENCODINGS[platform];
+    const crlf_text = text.replace(BOM, '').replaceAll(CR, '').replaceAll(LF, CR + LF);
+    Deno.writeFileSync(new URL(name, root), iconv.encode(crlf_text, encoding, { addBOM: bom }));
+}
 // Step 7 and PCS7 run the same test: Motor_Proc(pcs7).scl only adds attributes
 // to Motor_Proc(step7).scl. They differ in the file names and the platform name.
 const STEP7_VARIANTS = [
@@ -336,7 +355,7 @@ const asc = [
 ];
 for (const variant of STEP7_VARIANTS) {
     const scl_name = `${OUT_DIR}Motor_Test(${variant.name}).scl`;
-    Deno.writeTextFileSync(new URL(scl_name, root), source(variant));
+    write_scl(scl_name, source(variant), variant.name);
     console.log(`${scl_name}: ${total} cases in ${codes.length} DBs`);
 }
 const asc_name = `${OUT_DIR}symbols.asc`;
@@ -615,5 +634,14 @@ END_WHILE;
 "Motor_Test_Result".in_progress := NOT "Motor_Test_Result".done;
 END_FUNCTION
 `;
-Deno.writeTextFileSync(new URL(portal_name, root), portal_source);
+write_scl(portal_name, portal_source, 'portal');
 console.log(`${portal_name}: ${total} cases in ${codes.length} DBs`);
+
+// ---- copies of Motor_Proc ----
+// The sources of Motor_Proc are kept as UTF-8 with LF line endings.
+
+for (const platform of Object.keys(ENCODINGS)) {
+    const scl_name = `Motor_Proc(${platform}).scl`;
+    write_scl(OUT_DIR + scl_name, Deno.readTextFileSync(new URL(scl_name, root)), platform);
+    console.log(`${OUT_DIR}${scl_name}: copied`);
+}
