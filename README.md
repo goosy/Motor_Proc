@@ -28,7 +28,7 @@ The two `.schematex` files are the only source of truth for the state machine; t
 - A fault in STOPPING does not cancel the stop: it waits for the run signal to go off, and at the timeout goes to RUNNING or STOPED by the run feedback. Local mode cancels at once.
 - A fault in STARTING is handled the same way.
 - A fault does not force the state to UNKNOWN.
-- An emergency stop does not require run feedback:
+- The emergency stop is done by `E_stop_coil`: single-wire and two-wire circuits both need an extra emergency stop coil. An emergency stop also outputs `stop_coil` and switches `run_coil` off. It does not require run feedback:
   - an emergency stop enters STOPPING from any state; in RUNNING, STOPPING and STOP_FAILURE it is checked before the run feedback;
   - without a falling edge of the feedback, the stop signal is output until `over_time` has elapsed;
   - a normal stop `stop_CMD` still requires run feedback.

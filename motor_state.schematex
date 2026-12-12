@@ -103,8 +103,9 @@ state MOTOR_STATE {
   state STOPPING {
     entry / restart_timer
     do / run_coil := FALSE, start_coil := FALSE, stop_coil := TRUE, E_stop_coil := emergency, state := 8
-    %% Without a falling edge of the run feedback (the motor was already off, or
-    %% the feedback is lost), the stop signals last until over_time elapses.
+    %% E_stop_coil is the emergency stop: single-wire and two-wire circuits both
+    %% need it. Without a falling edge of the run feedback (the motor was already
+    %% off, or the feedback is lost), the stop signals last until over_time elapses.
   }
   STOPPING --> STARTING : start_CMD [!emergency]
   STOPPING --> STOPPING : E_stop_CMD [!emergency] / emergency := TRUE

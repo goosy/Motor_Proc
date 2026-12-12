@@ -28,7 +28,7 @@
 - STOPPING 遇故障不取消停止，等运行信号消失；超时后按运行反馈转 RUNNING 或 STOPED。本地模式立即取消。
 - STARTING 遇故障对称处理。
 - 故障不强制转 UNKNOWN。
-- 急停不要求运行反馈：
+- 急停由 `E_stop_coil` 实现，单线和双线回路都需要另接急停线圈；急停时同时输出 `stop_coil`、断开 `run_coil`。急停不要求运行反馈：
   - 急停在任何状态下都进入 STOPPING；在 RUNNING、STOPPING、STOP_FAILURE 中先于运行反馈判断；
   - 没有反馈下降沿时，停止信号输出到 `over_time` 结束；
   - 普通停止 `stop_CMD` 仍要求运行反馈。
