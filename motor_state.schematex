@@ -1,56 +1,69 @@
 stateDiagram-v2
 
-%% State machine of Motor_Proc for a motor with run feedback. A motor without it
-%% follows motor_unwired.schematex. The SCL files and motor_state.drawio follow
-%% both files. After a change, "deno task check" checks the SCL files.
+%% State machine of Motor_Proc. The SCL files and motor_state.drawio follow it.
+%% After a change, "deno task check" checks the SCL files.
 %%
-%% Syntax: FROM --> TO : event, event [condition] / action
-%%   ! not, & and, | or. One of several events is enough, the condition applies
-%%   to all of them: (event | event) & condition. Other conditions go on a line
-%%   of their own.
+%% Syntax
+%%   FROM --> TO : event, event [condition] / action
+%%     ! not, & and, | or. One of several events is enough, the condition
+%%     applies to all of them: (event | event) & condition. Other conditions go
+%%     on a line of their own.
+%%   name := expression
+%%     an assignment of the Prologue or the Epilogue, with the same operators.
 %%
 %% Rules
-%%   1. Every PLC cycle takes at most one transition. Within a state the first
-%%      matching line wins, so the order of the lines is the priority.
-%%   2. The commands are events, filtered before the transitions (see Events).
-%%      They are reset when the block ends.
-%%   3. "entry" runs once when the state is entered, "do" runs in every cycle while
+%%   1. Every PLC cycle runs the Prologue, then at most one transition, then the
+%%      Epilogue. Within a state the first matching transition wins, so the
+%%      order of the lines is the priority.
+%%   2. "entry" runs once when the state is entered, "do" runs in every cycle while
 %%      the state is active. The action of a transition runs before both. A
 %%      transition from a state to itself runs "entry" again.
-%%   4. run_wired is a fixed property of the motor, not switched while running.
-%%   5. A PLC restart is not a transition: the state machine continues with the
+%%   3. A PLC restart is not a transition: the state machine continues with the
 %%      retained state and variables. [*] only applies to a new instance DB.
-%%   6. A motor error never makes the block act on the motor: in RUNNING and
+%%   4. A motor error never makes the block act on the motor: in RUNNING and
 %%      STOPED it changes nothing. The protective stop is done by the motor
 %%      itself; the block follows the run feedback.
 %%
-%% Events
-%%   Before the transitions, the commands are filtered by the lines below, in
-%%   their order. The tools read these lines.
+%% Prologue
+%%   Runs before the transitions, line by line in this order. A later line,
+%%   the transitions and the actions see the value an earlier line assigned:
+%%   from here on a command name stands for the filtered command, not the input.
+%%   The tools read these lines.
 %%
-%%   events E_stop_CMD, stop_CMD, start_CMD
-%%   discard stop_CMD [blocked]
-%%   discard start_CMD [blocked | !enable_run]
-%%   keep first
+%%   was_running := run_signal
+%%   run_signal := run & run_wired
+%%   stop_signal := !run & run_wired
+%%   blocked := !remote | error
+%%   stop_CMD := stop_CMD & !blocked
+%%   start_CMD := start_CMD & !blocked & enable_run
+%%   stop_CMD := stop_CMD & !E_stop_CMD
+%%   start_CMD := start_CMD & !E_stop_CMD & !stop_CMD
 %%
-%%   events      the command inputs, in the order of priority
-%%   discard     drop the event while the condition holds
-%%   keep first  keep only the first event left
-%%   So a cycle has at most one command event. E_stop_CMD is never discarded:
-%%   it acts in local mode and with a motor error too. A stop_CMD that cannot
-%%   act (the motor is already stopped) is not discarded, so a stop and a start
-%%   in the same cycle never start the motor. In transitions and actions, a
-%%   command name stands for this event, not for the input.
+%%   was_running is run_signal of the previous cycle. Without run feedback
+%%   (run_wired FALSE) run_signal and stop_signal are both FALSE.
+%%   E_stop_CMD is never filtered: it acts in local mode and with a motor error
+%%   too. The last two lines keep at most one command per cycle, in the order
+%%   E_stop_CMD, stop_CMD, start_CMD; a stop_CMD that cannot act (the motor is
+%%   already stopped) still drops a start_CMD, so a stop and a start in the same
+%%   cycle never start the motor.
 %%
-%% Signals
-%%   blocked      !remote | error
-%%   run_signal   run feedback is on
-%%   stop_signal  run feedback is off
-%%   was_running  run_signal of the previous cycle
+%% Epilogue
+%%   Runs after the transitions and the actions, line by line in this order.
+%%   The tools read these lines.
+%%
+%%   start_CMD := FALSE
+%%   stop_CMD := FALSE
+%%   E_stop_CMD := FALSE
+%%
+%% Other names
 %%   overtime     over_time has elapsed since the last restart_timer
 %%   emergency    the current or last stop is an emergency stop
+%%
+%% Without run feedback the motor only goes through UNKNOWN, STARTING and
+%% STOPPING: STARTING and STOPPING end in UNKNOWN by the [!run_wired] lines. If
+%% run_wired is switched off in another state, the state stays until a command
+%% leads into STARTING or STOPPING.
 
-%% ---- motor with run feedback (run_wired) ----
 state MOTOR_STATE {
   [*] --> UNKNOWN : / run_coil := FALSE
 
@@ -59,8 +72,8 @@ state MOTOR_STATE {
     %% run_coil keeps its value
   }
   UNKNOWN --> STOPPING : E_stop_CMD / emergency := TRUE
-  UNKNOWN --> STOPPING : stop_CMD [run_signal] / emergency := FALSE
-  UNKNOWN --> STARTING : start_CMD [stop_signal]
+  UNKNOWN --> STOPPING : stop_CMD [!stop_signal] / emergency := FALSE
+  UNKNOWN --> STARTING : start_CMD [!run_signal]
   UNKNOWN --> RUNNING : run_signal
   UNKNOWN --> STOPED : stop_signal
 
@@ -68,9 +81,9 @@ state MOTOR_STATE {
     do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 1
   }
   STOPED --> STOPPING : E_stop_CMD / emergency := TRUE
-  STOPED --> STOPPING : stop_CMD [run_signal] / emergency := FALSE
+  STOPED --> STOPPING : stop_CMD [!stop_signal] / emergency := FALSE
   STOPED --> RUNNING : run_signal
-  STOPED --> STARTING : start_CMD [stop_signal]
+  STOPED --> STARTING : start_CMD [!run_signal]
 
   state STARTING {
     entry / restart_timer
@@ -83,6 +96,7 @@ state MOTOR_STATE {
   STARTING --> STOPED : !enable_run, !remote [stop_signal]
   STARTING --> STOPED : overtime [error & stop_signal]
   STARTING --> START_FAILURE : overtime [stop_signal]
+  STARTING --> UNKNOWN : overtime, !enable_run, !remote, error [!run_wired]
 
   state START_FAILURE {
     do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 16
@@ -91,14 +105,14 @@ state MOTOR_STATE {
   START_FAILURE --> STOPPING : stop_CMD / emergency := FALSE
   START_FAILURE --> RUNNING : run_signal
   START_FAILURE --> STOPED : !enable_run, !remote, error
-  START_FAILURE --> STARTING : start_CMD [stop_signal]
+  START_FAILURE --> STARTING : start_CMD [!run_signal]
 
   state RUNNING {
     do / run_coil := TRUE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 4
   }
   RUNNING --> STOPPING : E_stop_CMD / emergency := TRUE
   RUNNING --> STOPED : stop_signal
-  RUNNING --> STOPPING : stop_CMD [run_signal] / emergency := FALSE
+  RUNNING --> STOPPING : stop_CMD [!stop_signal] / emergency := FALSE
 
   state STOPPING {
     entry / restart_timer
@@ -115,13 +129,15 @@ state MOTOR_STATE {
   STOPPING --> RUNNING : overtime [error & !emergency & run_signal]
   STOPPING --> STOP_FAILURE : overtime [run_signal]
   STOPPING --> RUNNING : !remote [!emergency & run_signal]
+  STOPPING --> UNKNOWN : !remote, error [!emergency & !run_wired]
+  STOPPING --> UNKNOWN : overtime [!run_wired]
 
   state STOP_FAILURE {
     do / run_coil := FALSE, start_coil := FALSE, stop_coil := FALSE, E_stop_coil := FALSE, state := 32
   }
   STOP_FAILURE --> STOPPING : E_stop_CMD / emergency := TRUE
   STOP_FAILURE --> STOPED : stop_signal
-  STOP_FAILURE --> STOPPING : stop_CMD [run_signal] / emergency := FALSE
+  STOP_FAILURE --> STOPPING : stop_CMD [!stop_signal] / emergency := FALSE
   STOP_FAILURE --> STARTING : start_CMD [!emergency]
   STOP_FAILURE --> RUNNING : !remote, error [!emergency]
 }

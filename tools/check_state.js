@@ -1,11 +1,10 @@
-// Check that the SCL files implement motor_state.schematex and
-// motor_unwired.schematex.
+// Check that the SCL files implement motor_state.schematex.
 //
 // Usage: deno task check
 //
 // Every state is run for one PLC cycle with every combination of inputs, once
-// through the state machine files and once through each SCL file, and the
-// outputs are compared. The exit code is 1 when they differ or when a
+// through the state machine file and once through each SCL file, and the
+// outputs, the retained signals and the commands are compared. The exit code is 1 when they differ or when a
 // transition of the state machine is never taken.
 //
 // Limits: the SCL is translated to JavaScript with regular expressions, so only
@@ -13,7 +12,7 @@
 // the delayon call with IN and PT). Declarations are not checked, and the timer
 // is reduced to the input overtime. Compiling and the PLC test cover the rest.
 
-import { STATES, TIMED_STATES, INPUTS, OUTPUTS, read, state_name, machine_name, cases, parse_machines, run_machine } from './motor_machine.js';
+import { STATES, TIMED_STATES, INPUTS, OUTPUTS, read, state_name, cases, parse_machines, run_machine } from './motor_machine.js';
 
 const VARIANTS = ['step7', 'portal', 'pcs7'];
 
@@ -73,7 +72,7 @@ for (const variant of VARIANTS) {
         const keys = OUTPUTS.filter(k => expected[k] !== actual[k]);
         if (TIMED_STATES.includes(expected.state) && expected.restart !== actual.restart) keys.push('restart');
         if (!keys.length) continue;
-        const key = `${machine_name(input)}.${state_name(input._state)}: `
+        const key = `${state_name(input._state)}: `
             + keys.map(k => `${k} expected=${expected[k]} scl=${actual[k]}`).join(', ');
         (differences[key] ??= { count: 0, example: INPUTS.filter(name => input[name]).join(' ') }).count++;
     }

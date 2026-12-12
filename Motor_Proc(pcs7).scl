@@ -124,19 +124,17 @@ BEGIN
 // output: run_coil start_coil stop_coil E_stop_coil state
 // inner: run_signal stop_signal emergency
 
-// **** conditions ****
+// **** prologue, see Prologue in motor_state.schematex ****
 was_running := run_signal;
 run_signal := run AND run_wired;
 stop_signal := NOT run AND run_wired;
 blocked := NOT remote OR error;
-
-// **** events, see Events in motor_state.schematex ****
-// From here on a command is the event left after filtering, not the input.
-// E_stop_CMD is never discarded.
+// From here on a command is the filtered command, not the input.
+// E_stop_CMD is never filtered.
 stop_CMD := stop_CMD AND NOT blocked;
 start_CMD := start_CMD AND NOT blocked AND enable_run;
-// keep first: E_stop_CMD, stop_CMD, start_CMD. A stop that cannot act still
-// beats a start.
+// at most one command: E_stop_CMD, stop_CMD, start_CMD. A stop that cannot
+// act still drops a start.
 stop_CMD := stop_CMD AND NOT E_stop_CMD;
 start_CMD := start_CMD AND NOT E_stop_CMD AND NOT stop_CMD;
 
@@ -145,10 +143,6 @@ delayon(IN := (_state = STARTING) OR (_state = STOPPING), PT := delaytime);
 
 // **** transitions ****
 last_state := _state;
-// a motor without run feedback only has the states UNKNOWN STARTING STOPPING
-IF NOT run_wired AND _state <> STARTING AND _state <> STOPPING THEN
-  _state := UNKNOWN;
-END_IF;
 
 CASE _state OF
   UNKNOWN:
@@ -162,7 +156,7 @@ CASE _state OF
       _state := STOPED;
     END_IF;
   STOPED:
-    IF E_stop_CMD OR (stop_CMD AND run_signal) THEN
+    IF E_stop_CMD OR (stop_CMD AND NOT stop_signal) THEN
       _state := STOPPING;
     ELSIF run_signal THEN
       _state := RUNNING;
@@ -261,8 +255,7 @@ stop_coil := _state = STOPPING; // also in an emergency stop
 E_stop_coil := (_state = STOPPING) AND emergency;
 state := _state;
 
-// **** end of cycle ****
-// the commands are reset when the block ends
+// **** epilogue, see Epilogue in motor_state.schematex ****
 start_CMD := FALSE;
 stop_CMD := FALSE;
 E_stop_CMD := FALSE;

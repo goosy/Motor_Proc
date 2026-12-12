@@ -9,21 +9,22 @@ The motor control function block Motor_Proc (title `Motor Controller`), implemen
 | `Motor_Proc(step7).scl` | Step 7 (S7-300/400) |
 | `Motor_Proc(portal).scl` | TIA Portal (S7-1200/1500) |
 | `Motor_Proc(pcs7).scl` | PCS7: same interface and code as the step7 version, with attributes added (`S7_m_c`, `S7_shortcut`, `S7_dynamic`, ...) |
-| `motor_state.schematex` | State machine of a motor with run feedback |
-| `motor_unwired.schematex` | State machine of a motor without run feedback (`run_wired` FALSE) |
+| `motor_state.schematex` | State machine |
 | `motor_state.drawio` | Diagram of the state machine |
 | `AS.yml` | Example GCL configuration |
 | `tools/` | Test tools: Deno scripts and the motor emulator Motor_EMLT |
 | `s7pro/` | S7 projects and import files for the PLC test |
 
-The two `.schematex` files are the only source of truth for the state machine; their syntax and rules are described in the header of `motor_state.schematex`. The three SCL files and the drawio diagram follow them. After changing the state machine, check the SCL files with `deno task check`.
+`motor_state.schematex` is the only source of truth for the state machine; its syntax and rules are described in its header. The three SCL files and the drawio diagram follow it. After changing the state machine, check the SCL files with `deno task check`.
 
 ## State machine highlights
 
-- Commands are filtered before the transitions, in the Events section of `motor_state.schematex`:
+- Every cycle runs the Prologue, at most one transition, then the Epilogue, all given in the header of `motor_state.schematex` as assignments. The Prologue derives the signals and filters the commands; the Epilogue resets the commands.
+- The commands are filtered in the Prologue:
   - in local mode or with a motor error (blocked), only the emergency stop `E_stop_CMD` acts; `stop_CMD` and `start_CMD` are discarded;
   - `start_CMD` is also discarded without `enable_run`;
   - of several commands in the same cycle only the first of `E_stop_CMD`, `stop_CMD`, `start_CMD` is kept; a stop that cannot act (the motor is already stopped) still beats a start, so a stop and a start in the same cycle never start the motor.
+- A motor without run feedback (`run_wired` FALSE) only goes through UNKNOWN, STARTING and STOPPING: a start or stop ends in UNKNOWN at the timeout, in local mode or with a motor error, a start also without `enable_run`, an emergency stop only at the timeout.
 - A motor error does not change a running or stopped motor: the motor's own protection stops it, and the block follows the run feedback.
 - A fault in STOPPING does not cancel the stop: it waits for the run signal to go off, and at the timeout goes to RUNNING or STOPED by the run feedback. Local mode cancels at once.
 - A fault in STARTING is handled the same way.
@@ -44,11 +45,12 @@ Run in the root of this repository:
 
 ### External check
 
-- `tools/motor_machine.js`: interpreter of the schematex files; runs one PLC cycle and gives the expected outputs.
+- `tools/motor_machine.js`: interpreter of `motor_state.schematex`; runs one PLC cycle and gives the expected outputs.
   - Exports STATES, INPUTS, `cases()`, `parse_machines()`, `run_machine()` and others.
   - The order in which `cases()` enumerates the cases is also the order of the cases in the PLC test.
 - `tools/check_state.js`: translates the three SCL files to JavaScript with regular expressions and compares them with the state machine.
-  - 7 states × 2^12 input combinations, 11776 after leaving out the impossible ones.
+  - 7 states × 2^12 input combinations, 18432 after leaving out overtime outside STARTING and STOPPING.
+  - Compared after the cycle: the outputs, the retained `run_signal` and `stop_signal`, and the commands reset by the Epilogue.
   - The exit code is 1 when there are differences or a transition is never taken.
   - Limits: only the constructs used today are understood, declarations are not checked, and the timer is reduced to the input overtime.
 

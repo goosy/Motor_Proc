@@ -9,21 +9,22 @@
 | `Motor_Proc(step7).scl` | Step 7（S7-300/400） |
 | `Motor_Proc(portal).scl` | TIA Portal（S7-1200/1500） |
 | `Motor_Proc(pcs7).scl` | PCS7，与 step7 版接口、代码相同，只多了属性（`S7_m_c`、`S7_shortcut`、`S7_dynamic` 等） |
-| `motor_state.schematex` | 有运行反馈的电机的状态机 |
-| `motor_unwired.schematex` | 无运行反馈的电机（`run_wired` 为 FALSE）的状态机 |
+| `motor_state.schematex` | 状态机 |
 | `motor_state.drawio` | 状态机的图 |
 | `AS.yml` | GCL 配置示例 |
 | `tools/` | 测试工具：Deno 脚本和电机模拟器 Motor_EMLT |
 | `s7pro/` | PLC 内测试用的 S7 工程和导入文件 |
 
-状态机的唯一依据是两个 `.schematex` 文件，语法和规则见 `motor_state.schematex` 的文件头。三个 SCL 文件和 drawio 图都按它们实现；修改状态机后，用 `deno task check` 检查 SCL。
+状态机的唯一依据是 `motor_state.schematex`，语法和规则见它的文件头。三个 SCL 文件和 drawio 图都按它实现；修改状态机后，用 `deno task check` 检查 SCL。
 
 ## 状态机要点
 
-- 命令在转移之前统一过滤，见 `motor_state.schematex` 的 Events 段：
+- 每个周期先执行前序（Prologue），再至多一个转换，最后执行后序（Epilogue），两者都以赋值的形式写在 `motor_state.schematex` 的文件头里。前序计算信号、过滤命令，后序清零命令。
+- 命令在前序中过滤：
   - 本地模式或电机故障（blocked）时，只有急停 `E_stop_CMD` 起作用，`stop_CMD` 和 `start_CMD` 被丢弃；
   - 没有 `enable_run` 时，`start_CMD` 也被丢弃；
   - 同一周期有多个命令时，只保留 `E_stop_CMD`、`stop_CMD`、`start_CMD` 中的第一个；起不了作用的停止命令（电机已停）仍然压过启动命令，所以同一周期的停止和启动不会启动电机。
+- 无运行反馈的电机（`run_wired` 为 FALSE）只经过 UNKNOWN、STARTING、STOPPING：启动或停止在超时、本地模式或电机故障时回到 UNKNOWN，启动没有 `enable_run` 时也回到 UNKNOWN，急停只在超时时回到 UNKNOWN。
 - 电机故障不改变正在运行或已停的电机：保护性停机由电机自身完成，本块跟随运行反馈。
 - STOPPING 遇故障不取消停止，等运行信号消失；超时后按运行反馈转 RUNNING 或 STOPED。本地模式立即取消。
 - STARTING 遇故障对称处理。
@@ -44,11 +45,12 @@
 
 ### 外部检查
 
-- `tools/motor_machine.js`：schematex 的解释器，每次跑一个 PLC 周期，给出期望输出。
+- `tools/motor_machine.js`：`motor_state.schematex` 的解释器，每次跑一个 PLC 周期，给出期望输出。
   - 导出 STATES、INPUTS、`cases()`、`parse_machines()`、`run_machine()` 等。
   - `cases()` 的枚举顺序也是 PLC 内测试的用例顺序。
 - `tools/check_state.js`：把三个 SCL 用正则翻译成 JS，与状态机逐一对比。
-  - 7 个状态 × 2^12 种输入，去掉不可能的组合后为 11776 种。
+  - 7 个状态 × 2^12 种输入，去掉 STARTING、STOPPING 以外的超时后为 18432 种。
+  - 周期结束后对比：输出、保持的 `run_signal` 和 `stop_signal`，以及被后序清零的命令。
   - 有差异或有转换从未被覆盖时，退出码为 1。
   - 局限：只认识现有的语法结构，不检查声明，定时器简化为 overtime 输入。
 

@@ -1,48 +1,46 @@
-// Interpreter of motor_state.schematex and motor_unwired.schematex.
+// Interpreter of motor_state.schematex.
 //
 // It runs the state machine for one PLC cycle and gives the expected outputs.
-// Used by check_state.js and gen_tester.js. The state machine files may only
-// use the syntax described in the header of motor_state.schematex.
+// Used by check_state.js and gen_tester.js. The state machine file may only
+// use the syntax described in its header.
 
 // the root of the repository, which holds the state machine and SCL files
 const root = new URL('../', import.meta.url);
 export const read = name => Deno.readTextFileSync(new URL(name, root));
 
 export const STATES = { UNKNOWN: 0, STOPED: 1, STARTING: 2, RUNNING: 4, STOPPING: 8, START_FAILURE: 16, STOP_FAILURE: 32 };
-export const UNWIRED_STATES = [STATES.UNKNOWN, STATES.STARTING, STATES.STOPPING];
 export const TIMED_STATES = [STATES.STARTING, STATES.STOPPING];
-// The Events lines of motor_state.schematex: { names, steps }. names is the
-// command inputs in the order of priority; a step is { discard, cond } or
-// { keep_first: true }.
-function parse_events() {
-    const file = 'motor_state.schematex';
-    let names = null;
-    const steps = [];
-    for (const raw of read(file).split('\n')) {
-        let m;
-        if ((m = raw.match(/^%%\s+events (\w+(?:, \w+)*)$/))) {
-            if (names) throw Error(`${file}: more than one events line`);
-            names = m[1].split(', ');
-        } else if ((m = raw.match(/^%%\s+discard (\w+) \[([^\]]+)\]$/))) {
-            steps.push({ discard: m[1], cond: m[2] });
-        } else if (/^%%\s+keep first$/.test(raw)) {
-            steps.push({ keep_first: true });
-        }
+const FILE = 'motor_state.schematex';
+
+// The assignments of a section (Prologue or Epilogue) of the header of FILE, in
+// their order: [{ name, expr }]. The section ends at the next section title.
+function parse_section(title) {
+    const list = [];
+    let inside = false;
+    for (const raw of read(FILE).split('\n')) {
+        if (/^%% \S/.test(raw)) inside = raw === `%% ${title}`;
+        const m = inside && raw.match(/^%%\s+(\w+) := (.+)$/);
+        if (m) list.push({ name: m[1], expr: m[2].trim() });
     }
-    if (!names) throw Error(`${file}: no events line`);
-    for (const step of steps) {
-        if (step.discard && !names.includes(step.discard)) throw Error(`${file}: discard of an unknown event ${step.discard}`);
-    }
-    return { names, steps };
+    if (!list.length) throw Error(`${FILE}: no assignments in ${title}`);
+    return list;
 }
-const EVENTS = parse_events();
-export const COMMANDS = EVENTS.names; // in order of priority
-// The bit k of a case number is the input INPUTS[k].
+const PROLOGUE = parse_section('Prologue');
+const EPILOGUE = parse_section('Epilogue');
+
+export const COMMANDS = ['E_stop_CMD', 'stop_CMD', 'start_CMD'];
+// The bit k of a case number is the input INPUTS[k]. was_running stands for the
+// retained run_signal, which the first line of the Prologue copies.
 export const INPUTS = [
     'run', 'remote', 'enable_run', 'error', ...COMMANDS,
     'was_running', 'overtime', 'emergency', 'run_coil', 'run_wired',
 ];
-export const OUTPUTS = ['state', 'run_coil', 'start_coil', 'stop_coil', 'E_stop_coil', 'emergency'];
+// Checked after a cycle: the outputs, the retained signals and the commands,
+// which the Epilogue resets.
+export const OUTPUTS = [
+    'state', 'run_coil', 'start_coil', 'stop_coil', 'E_stop_coil', 'emergency',
+    'run_signal', 'stop_signal', ...COMMANDS,
+];
 
 export const state_name = code => Object.keys(STATES).find(k => STATES[k] === code);
 
@@ -53,21 +51,15 @@ export function* cases() {
     for (const code of Object.values(STATES)) for (let bits = 0; bits < 1 << INPUTS.length; bits++) {
         const input = { _state: code, bits };
         INPUTS.forEach((name, k) => input[name] = !!(bits >> k & 1));
-        if (!input.run_wired && (input.was_running || !UNWIRED_STATES.includes(code))) continue;
         if (input.overtime && !TIMED_STATES.includes(code)) continue;
         yield input;
     }
 }
 
-// Each file holds one machine: a composite state with the states inside.
-const MACHINE_FILES = ['motor_state.schematex', 'motor_unwired.schematex'];
-
-// The machine that runs a case, by the name of its composite state.
-export const machine_name = input => input.run_wired ? 'MOTOR_STATE' : 'MOTOR_UNWIRED';
-
 // Returns the machines by name, each with its transitions and actions by state.
+// FILE holds one machine: a composite state with the states inside.
 export function parse_machines() {
-    return Object.fromEntries(MACHINE_FILES.map(parse_file));
+    return Object.fromEntries([parse_file(FILE)]);
 }
 
 // Returns [name, { transitions, actions }] of the machine in file.
@@ -109,35 +101,35 @@ function assign(target, action) {
 }
 
 // One PLC cycle. Adds the transition taken to the set taken, if given.
-// Returns the outputs and restart: whether the timer is restarted.
+// Returns the variables after the cycle (OUTPUTS among them) and restart:
+// whether the timer is restarted.
 export function run_machine(machines, input, taken) {
-    const machine = machines[machine_name(input)];
+    const [machine] = Object.values(machines);
     const name = state_name(input._state);
-    const signals = { ...input, run_signal: input.run, stop_signal: !input.run, blocked: !input.remote || input.error };
-    const value = term => {
-        const key = term.trim().replace('!', '');
-        if (!(key in signals)) throw Error('undefined signal ' + key);
-        return term.trim().startsWith('!') ? !signals[key] : signals[key];
+    // the retained run_signal and stop_signal: the run feedback of the previous cycle
+    const v = {
+        ...input, run_signal: input.was_running,
+        stop_signal: !input.was_running && input.run_wired, restart: false,
     };
-    // the command events, filtered as the Events lines say
-    for (const c of COMMANDS) signals[c] = !!input[c];
-    for (const step of EVENTS.steps) {
-        if (step.keep_first) {
-            const first = COMMANDS.find(c => signals[c]);
-            for (const c of COMMANDS) signals[c] = c === first;
-        } else if (step.cond.split('|').some(alt => alt.split('&').every(value))) {
-            signals[step.discard] = false;
-        }
-    }
+    const value = term => {
+        term = term.trim();
+        const key = term.replace('!', '');
+        const x = key === 'TRUE' ? true : key === 'FALSE' ? false : v[key];
+        if (x === undefined) throw Error('undefined name ' + key);
+        return term.startsWith('!') ? !x : x;
+    };
+    // ! before &, & before |
+    const evaluate = expr => expr.split('|').some(alt => alt.split('&').every(value));
+    for (const { name, expr } of PROLOGUE) v[name] = evaluate(expr);
     const transition = (machine.transitions[name] ?? []).find(t => t.events.some(value) && t.guard.every(value));
-    const output = { run_coil: input.run_coil, emergency: input.emergency, restart: false };
     let to = name;
     if (transition) {
         taken?.add(transition);
-        for (const a of transition.actions) assign(output, a);
+        for (const a of transition.actions) assign(v, a);
         to = transition.to;
-        output.restart = machine.actions[to].includes('restart_timer');
+        v.restart = machine.actions[to].includes('restart_timer');
     }
-    for (const a of machine.actions[to]) assign(output, a);
-    return output;
+    for (const a of machine.actions[to]) assign(v, a);
+    for (const { name, expr } of EPILOGUE) v[name] = evaluate(expr);
+    return v;
 }
