@@ -13,7 +13,7 @@
 | `motor_stateless.schematex` | 无运行反馈的电机的状态机 |
 | `motor_state.drawio` | 状态机的图 |
 | `AS.yml` | GCL 配置示例 |
-| `tools/` | 测试工具（Deno 脚本） |
+| `tools/` | 测试工具：Deno 脚本和电机模拟器 Motor_EMLT |
 | `s7pro/` | PLC 内测试用的 S7 工程和导入文件 |
 
 状态机的唯一依据是两个 `.schematex` 文件，语法和规则见 `motor_state.schematex` 的文件头。三个 SCL 文件和 drawio 图都按它们实现；修改状态机后，用 `deno task check` 检查 SCL。
@@ -38,7 +38,7 @@
 在子模块根目录运行：
 
 - `deno task check`：外部检查，把 SCL 与状态机逐一对比。
-- `deno task gen`：生成 PLC 内测试，输出到 `s7pro/`。
+- `deno task gen`：生成 PLC 内测试，输出到 `s7pro/`，包括单周期测试和闭环测试。
 
 `s7pro/` 不纳入 git。其中的 S7 工程归档（`*.zip`、`*.zapNN`）不是生成物，`deno task gen` 只写入下面列出的文件，不删除任何文件。上 PLC 前先运行一次 `deno task gen`。
 
@@ -56,17 +56,21 @@
 
 `tools/gen_tester.js` 生成：
 
-| 文件 | 平台 |
+| 文件 | 说明 |
 |---|---|
-| `s7pro/Motor_Test(step7).scl` | Step 7 |
-| `s7pro/Motor_Test(pcs7).scl` | PCS7 |
-| `s7pro/Motor_Test(portal).scl` | TIA Portal，S7-1200 和 S7-1500 共用 |
+| `s7pro/Motor_Test(step7\|pcs7\|portal).scl` | 单周期测试 |
+| `s7pro/Motor_Loop_Test(step7\|pcs7\|portal).scl` | 闭环测试 |
 | `s7pro/symbols.asc` | Step 7 符号表，step7 和 pcs7 共用 |
 | `s7pro/Motor_Proc(*).scl` | 三个 Motor_Proc 源文件的副本，供导入 |
+| `s7pro/Motor_EMLT(step7\|portal).scl` | 电机模拟器的副本；PCS7 用 step7 版 |
 
-`s7pro/` 中的 `.scl` 文件都是 CRLF 换行，按各平台导入的编码写出：step7、pcs7 版为 GBK，Portal 版为带 BOM 的 UTF-8。仓库里的 Motor_Proc 源文件仍是 UTF-8、LF。
+各测试的 Portal 版由 S7-1200 和 S7-1500 共用。
 
-Motor_Tester 及其 DB 只用于发布前测试，应用方不需要。
+`s7pro/` 中的 `.scl` 文件都是 CRLF 换行，按各平台导入的编码写出：step7、pcs7 版为 GBK，Portal 版为带 BOM 的 UTF-8。仓库里的源文件仍是 UTF-8、LF。
+
+各测试 FC、模拟器及其 DB 只用于发布前测试，应用方不需要。
+
+两个测试 FC 可以同时在 OB1 中调用，互不影响。每个测试只跑一遍，把其结果块的 `restart` 置为 TRUE 可重新运行。
 
 #### 块号（Step 7、PCS7）
 
@@ -77,10 +81,15 @@ Motor_Tester 及其 DB 只用于发布前测试，应用方不需要。
 | Motor_Test | DB514（FB514 的背景块） |
 | Motor_Test_Result | DB515 |
 | Motor_Test_Expect0..6 | DB516..DB522 |
+| Motor_EMLT | FB524 |
+| Motor_Loop_Tester | FC524 |
+| Motor_Loop_Inst | DB543（FB514 的背景块） |
+| Motor_Loop_EMLT | DB544（FB524 的背景块） |
+| Motor_Loop_Result | DB545 |
 
 Portal 版不生成符号表，块按名称引用，块号由 Portal 分配。
 
-#### 原理
+#### 单周期测试
 
 - FC 每个周期跑 100 个用例，顺序与 `cases()` 相同。
 - 每个用例先设置背景块的 `_state`、`emergency`、`run_signal`、`run_coil`，再调用 Motor_Proc 一次。
@@ -111,16 +120,40 @@ Portal 版不生成符号表，块按名称引用，块号由 Portal 分配。
 - `first_fail`，以及首个失败用例的 state、bits、expect、actual。失败时用这些字段和 `cases()` 对照定位。
 - `next_state`、`next_bits`、`state_case`。
 
+#### 闭环测试
+
+把 Motor_Proc 接到电机模拟器 Motor_EMLT 上，跨多个周期检查完整的动作。测试的设计、接线、时间和每个场景都写在生成的 `Motor_Loop_Test(*).scl` 的文件头里，场景定义在 `tools/loop_test.js`。
+
+- 每个周期先用 Motor_Proc 上一周期的输出调用模拟器，再用模拟器的输出调用 Motor_Proc。
+- 模拟器有两种接线方式，即它的 `mode`：
+  - `WIRE_RUN`：只用 `run_coil`，无自保持；
+  - `WIRE_PULSE`：用 `start_coil` 和 `stop_coil`，有自保持。
+- 两种接线下 `E_stop_coil` 都能停机，本地模式也不例外；本地模式下其余线圈不起作用。电机故障时，电机由自身保护停机。
+- 模拟器的静态变量 `running` 就是电机本身：测试直接写它，模拟就地启停或外部启停。故障通过写模拟器给出：本地模式、启动或停止回路不起作用、没有急停回路、运行反馈丢失、电机故障。
+- 场景检查的内容包括：本地模式下 Motor_Proc 不进入 STARTING、STOPPING，并跟随就地启停；STARTING 中 `run_coil` 恒为 TRUE、STOPPING 中恒为 FALSE，与运行反馈无关；没有急停回路时，本地急停以 STOP_FAILURE 告终。
+- 26 个场景，多数在两种接线下各跑一次，少数只跑一种：共 49 个运行、140 步。
+- 每个运行先有一个准备步，写入该运行的参数并重启 Motor_Proc。每一步在条件满足或时间到时结束，然后检查结果。
+- 期望值按场景手写，不由状态机计算。
+- 整个测试约 2 分钟，PLC 周期越长越久。
+
+结果块 Motor_Loop_Result：
+
+- `restart`、`in_progress`、`done`、`all_passed`。
+- `passed_count`、`fail_count`：运行数。
+- `outcome[1..49]`：每个运行的结果，0 未运行，1 通过，2 超时，3 条件不满足。
+- `first_run`、`first_step`（0 为准备步）、`first_outcome`、`first_state`、`first_feedback`：第一次失败的情况。
+- `step`：当前步，在所有运行中统一计数。
+
 #### 使用注意
 
 - Step 7、PCS7：SFC64 须先从 Standard Library 的 System Function Blocks 复制到项目的 Blocks 中。
 - 编译前关闭打开着 DB515 等块的窗口，否则该块写不进去。
-- PCS7 项目中须确认 FB514、FC514、DB514..DB522 空闲。
+- PCS7 项目中须确认 FB514、FB524、FC514、FC524、DB514..DB522、DB543..DB545 空闲。
 
 #### 验证情况
 
-| 版本 | 外部检查 | PLC 内测试 |
-|---|---|---|
-| step7 | 通过 | 通过（CPU 315-2 PN/DP，11776 个用例） |
-| pcs7 | 通过 | 未运行 |
-| portal | 通过 | 通过（CPU 1212C、1512SP-1 PN、1513-1 PN，各 11776 个用例） |
+| 版本 | 外部检查 | 单周期测试 | 闭环测试 |
+|---|---|---|---|
+| step7 | 通过 | 通过（CPU 315-2 PN/DP，11776 个用例） | 未运行 |
+| pcs7 | 通过 | 未运行 | 未运行 |
+| portal | 通过 | 通过（CPU 1212C、1512SP-1 PN、1513-1 PN，各 11776 个用例） | 未运行 |

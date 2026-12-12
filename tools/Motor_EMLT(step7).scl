@@ -1,0 +1,106 @@
+FUNCTION_BLOCK "Motor_EMLT"
+TITLE='Motor emulator for the closed-loop test of Motor_Proc'
+AUTHOR:Goosy
+NAME:MotorEML
+FAMILY:GooLib
+VERSION:'0.1'
+
+CONST
+    WIRE_RUN := W#16#1;   // run_coil only: the motor runs while HRun, no self-holding
+    WIRE_PULSE := W#16#2; // start_coil and stop_coil: HStart starts, HStop stops, self-holding
+END_CONST
+
+VAR_INPUT
+    HRun : BOOL;                 // run_coil of Motor_Proc
+    HStart : BOOL;               // start_coil of Motor_Proc
+    HStop : BOOL;                // stop_coil of Motor_Proc
+    HEStop : BOOL;               // E_stop_coil of Motor_Proc
+    ENStart : BOOL := TRUE;      // the start circuit acts
+    ENStop : BOOL := TRUE;       // the stop circuit acts (FALSE: a welded contactor)
+    ENEStop : BOOL := TRUE;      // the emergency stop circuit exists and acts
+    ENRun : BOOL := TRUE;        // the run feedback is wired
+    remote : BOOL := TRUE;       // remote mode; in local mode only the emergency stop circuit acts
+    start_time : DINT := 1000;   // time from a start to the run feedback (ms)
+    start_DR AT start_time : TIME;
+    stop_time : DINT := 1000;    // time from a stop to the end of the run feedback (ms)
+    stop_DR AT stop_time : TIME;
+    mode : WORD := WIRE_RUN;
+END_VAR
+
+VAR_OUTPUT
+    RUN : BOOL;                  // run feedback
+    RL : BOOL;                   // remote mode
+    ER : BOOL;                   // motor error
+END_VAR
+
+VAR
+    running : BOOL;              // the motor runs; the test writes it for a local start or stop
+    error : BOOL;                // motor error: the motor stops itself and cannot start
+    starting : BOOL;             // a start is under way
+    stopping : BOOL;             // a stop is under way
+    move_TON : TON;              // time of the start or stop under way
+END_VAR
+
+VAR_TEMP
+    done : BOOL;                 // the start or stop under way has ended
+    start_req : BOOL;            // the circuits start the motor in this cycle
+    stop_req : BOOL;             // the circuits stop the motor in this cycle
+    phase_new : BOOL;            // a start or stop begins in this cycle
+END_VAR
+
+BEGIN
+// the timer as read when the cycle starts
+done := move_TON.Q;
+IF starting AND done THEN
+    running := TRUE;
+    starting := FALSE;
+ELSIF stopping AND done THEN
+    running := FALSE;
+    stopping := FALSE;
+END_IF;
+
+// the circuits
+start_req := FALSE;
+stop_req := FALSE;
+IF remote THEN
+    IF mode = WIRE_RUN THEN
+        start_req := HRun AND ENStart;
+        stop_req := NOT HRun AND ENStop;
+    ELSIF mode = WIRE_PULSE THEN
+        start_req := HStart AND ENStart;
+        stop_req := HStop AND ENStop;
+    END_IF;
+END_IF;
+// the emergency stop circuit is not limited by the remote switch; a motor
+// error stops the motor by its own protection
+stop_req := stop_req OR (HEStop AND ENEStop) OR error;
+start_req := start_req AND NOT stop_req;
+
+// a start or stop begins, or a new one cancels the one under way
+phase_new := FALSE;
+IF stop_req THEN
+    starting := FALSE;
+    IF running AND NOT stopping THEN
+        stopping := TRUE;
+        phase_new := TRUE;
+    END_IF;
+ELSIF start_req THEN
+    stopping := FALSE;
+    IF NOT running AND NOT starting THEN
+        starting := TRUE;
+        phase_new := TRUE;
+    END_IF;
+END_IF;
+
+// outputs
+RUN := running AND ENRun;
+RL := remote;
+ER := error;
+
+// the timer runs during a start or stop; it restarts when one begins
+IF starting THEN
+    move_TON(IN := NOT phase_new, PT := start_DR);
+ELSE
+    move_TON(IN := stopping AND NOT phase_new, PT := stop_DR);
+END_IF;
+END_FUNCTION_BLOCK

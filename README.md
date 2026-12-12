@@ -13,7 +13,7 @@ The motor control function block Motor_Proc (title `Motor Controller`), implemen
 | `motor_stateless.schematex` | State machine of a motor without run feedback |
 | `motor_state.drawio` | Diagram of the state machine |
 | `AS.yml` | Example GCL configuration |
-| `tools/` | Test tools (Deno scripts) |
+| `tools/` | Test tools: Deno scripts and the motor emulator Motor_EMLT |
 | `s7pro/` | S7 projects and import files for the PLC test |
 
 The two `.schematex` files are the only source of truth for the state machine; their syntax and rules are described in the header of `motor_state.schematex`. The three SCL files and the drawio diagram follow them. After changing the state machine, check the SCL files with `deno task check`.
@@ -38,7 +38,7 @@ The two `.schematex` files are the only source of truth for the state machine; t
 Run in the root of this repository:
 
 - `deno task check`: external check, compares the SCL files with the state machine.
-- `deno task gen`: generates the PLC test into `s7pro/`.
+- `deno task gen`: generates the PLC tests into `s7pro/`: the one-cycle test and the closed-loop test.
 
 `s7pro/` is not tracked by git. The S7 project archives in it (`*.zip`, `*.zapNN`) are not generated: `deno task gen` writes only the files listed below and deletes nothing. Run `deno task gen` before testing on a PLC.
 
@@ -56,17 +56,21 @@ Run in the root of this repository:
 
 `tools/gen_tester.js` generates:
 
-| File | Platform |
+| File | Description |
 |---|---|
-| `s7pro/Motor_Test(step7).scl` | Step 7 |
-| `s7pro/Motor_Test(pcs7).scl` | PCS7 |
-| `s7pro/Motor_Test(portal).scl` | TIA Portal, shared by S7-1200 and S7-1500 |
+| `s7pro/Motor_Test(step7\|pcs7\|portal).scl` | One-cycle test |
+| `s7pro/Motor_Loop_Test(step7\|pcs7\|portal).scl` | Closed-loop test |
 | `s7pro/symbols.asc` | Step 7 symbol table, shared by step7 and pcs7 |
 | `s7pro/Motor_Proc(*).scl` | Copies of the three Motor_Proc sources, for import |
+| `s7pro/Motor_EMLT(step7\|portal).scl` | Copies of the motor emulator; PCS7 uses the step7 version |
 
-All `.scl` files in `s7pro/` have CRLF line endings, in the encoding each platform imports: GBK for step7 and pcs7, UTF-8 with BOM for Portal. The Motor_Proc sources in the repository stay UTF-8 with LF.
+The Portal version of each test is shared by S7-1200 and S7-1500.
 
-Motor_Tester and its DBs are only for testing before a release; applications do not need them.
+All `.scl` files in `s7pro/` have CRLF line endings, in the encoding each platform imports: GBK for step7 and pcs7, UTF-8 with BOM for Portal. The sources in the repository stay UTF-8 with LF.
+
+The testers, the emulator and their DBs are only for testing before a release; applications do not need them.
+
+Call both FCs in OB1; they run at the same time without affecting each other. Each test runs once. Set `restart` of its result DB to TRUE to run it again.
 
 #### Block numbers (Step 7, PCS7)
 
@@ -77,10 +81,15 @@ Motor_Tester and its DBs are only for testing before a release; applications do 
 | Motor_Test | DB514 (instance DB of FB514) |
 | Motor_Test_Result | DB515 |
 | Motor_Test_Expect0..6 | DB516..DB522 |
+| Motor_EMLT | FB524 |
+| Motor_Loop_Tester | FC524 |
+| Motor_Loop_Inst | DB543 (instance DB of FB514) |
+| Motor_Loop_EMLT | DB544 (instance DB of FB524) |
+| Motor_Loop_Result | DB545 |
 
 The Portal version has no symbol table: blocks are referenced by name and Portal assigns the block numbers.
 
-#### How it works
+#### One-cycle test
 
 - The FC runs 100 cases per cycle, in the order of `cases()`.
 - Each case sets `_state`, `emergency`, `run_signal` and `run_coil` in the instance DB, then calls Motor_Proc once.
@@ -111,16 +120,40 @@ The Portal version has no symbol table: blocks are referenced by name and Portal
 - `first_fail`, and the state, bits, expect and actual of the first failed case. After a failure, match these fields with `cases()` to find the case.
 - `next_state`, `next_bits`, `state_case`.
 
+#### Closed-loop test
+
+It connects Motor_Proc to the motor emulator Motor_EMLT and checks whole actions over many cycles. The design of the test, the wiring, the timing and every scenario are written in the header of the generated `Motor_Loop_Test(*).scl`. The scenarios are in `tools/loop_test.js`.
+
+- Every cycle calls the emulator with the outputs Motor_Proc gave in the last cycle, then Motor_Proc with the outputs of the emulator.
+- The emulator runs as one of two wirings, its `mode`:
+  - `WIRE_RUN`: `run_coil` only, without self-holding;
+  - `WIRE_PULSE`: `start_coil` and `stop_coil`, with self-holding.
+- In both wirings `E_stop_coil` stops the motor, also in local mode. In local mode the other coils do not act. A motor error stops the motor by its own protection.
+- The static `running` of the emulator is the motor: the test writes it to start or stop the motor locally or from outside. Failures are given by writing into the emulator: local mode, a start or stop circuit that does not act, no emergency stop circuit, a lost run feedback, a motor error.
+- The scenarios check, among others, that Motor_Proc never enters STARTING or STOPPING in local mode and follows a local start or stop, that `run_coil` stays TRUE in STARTING and FALSE in STOPPING whatever the run feedback says, and that an emergency stop in local mode without an emergency stop circuit ends in STOP_FAILURE.
+- 26 scenarios. Most run with both wirings, a few with one: 49 runs, 140 steps.
+- Each run starts with a setup step that writes the values of the run and restarts Motor_Proc. Each step ends when its condition holds or its time has elapsed, and is then checked.
+- The expectations are written by hand for each scenario, not computed from the state machine.
+- The test takes about 2 minutes, longer with a longer PLC cycle.
+
+Result DB Motor_Loop_Result:
+
+- `restart`, `in_progress`, `done`, `all_passed`.
+- `passed_count`, `fail_count`: runs.
+- `outcome[1..49]`: per run, 0 not run, 1 passed, 2 time limit, 3 condition.
+- `first_run`, `first_step` (0 is the setup), `first_outcome`, `first_state`, `first_feedback`: the first failure.
+- `step`: the current step, counted over all runs.
+
 #### Notes
 
 - Step 7, PCS7: copy SFC64 from System Function Blocks of the Standard Library into the Blocks of the project first.
 - Close the windows of open blocks such as DB515 before compiling, otherwise those blocks are not written.
-- In a PCS7 project, make sure FB514, FC514 and DB514..DB522 are free.
+- In a PCS7 project, make sure FB514, FB524, FC514, FC524, DB514..DB522 and DB543..DB545 are free.
 
 #### Status
 
-| Version | External check | PLC test |
-|---|---|---|
-| step7 | passed | passed (CPU 315-2 PN/DP, 11776 cases) |
-| pcs7 | passed | not run |
-| portal | passed | passed (CPU 1212C, 1512SP-1 PN, 1513-1 PN, 11776 cases each) |
+| Version | External check | One-cycle test | Closed-loop test |
+|---|---|---|---|
+| step7 | passed | passed (CPU 315-2 PN/DP, 11776 cases) | not run |
+| pcs7 | passed | not run | not run |
+| portal | passed | passed (CPU 1212C, 1512SP-1 PN, 1513-1 PN, 11776 cases each) | not run |

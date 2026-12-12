@@ -5,7 +5,11 @@
 // common symbol table s7pro/symbols.asc, and
 // s7pro/Motor_Test(portal).scl for an S7-1200 or S7-1500 in TIA Portal (no
 // symbol table: Portal blocks are referenced by name).
-// It also copies the three Motor_Proc(*).scl into s7pro/. All .scl files in s7pro/
+// It also writes s7pro/Motor_Loop_Test(step7|pcs7|portal).scl, the closed-loop
+// test of tools/loop_test.js, which runs Motor_Proc with the motor emulator.
+// It also copies the three Motor_Proc(*).scl and the motor emulators
+// tools/Motor_EMLT(step7|portal).scl into s7pro/; the Step 7 emulator serves
+// PCS7 as well. All .scl files in s7pro/
 // have CRLF line endings, in GBK for Step 7 and PCS7 and in UTF-8 with BOM for Portal.
 // s7pro/ also holds the S7 projects (*.zip, *.zapNN), which are not generated:
 // only the files named here are written, nothing is deleted.
@@ -17,6 +21,7 @@
 
 import iconv from 'npm:iconv-lite@0.6';
 import { STATES, TIMED_STATES, INPUTS, cases, parse_machines, run_machine } from './motor_machine.js';
+import { loop_source, RUNS, STEPS } from './loop_test.js';
 
 // paths of the output files, relative to the root of the repository
 const root = new URL('../', import.meta.url);
@@ -48,8 +53,12 @@ const TIME_SHORT = 7; // over_time of an overtime case (ms)
 const ARM_WAIT = 10;  // time from arming the timer to running the overtime case (ms)
 // Block numbers of the symbol table. motor_proc is the number of Motor_Proc in
 // S7_SCL_Gen (src/symbols_buildin.yaml); change it if the project uses another.
-// expect is the first of the DBs with the expectations, one per state.
-const SYMBOLS = { test: 514, inst: 514, result: 515, expect: 516, motor_proc: 514 };
+// expect is the first of the DBs with the expectations, one per state. The
+// loop_ blocks are those of the closed-loop test.
+const SYMBOLS = {
+    test: 514, inst: 514, result: 515, expect: 516, motor_proc: 514, emulator: 524,
+    loop_test: 524, loop_inst: 543, loop_emulator: 544, loop_result: 545,
+};
 
 // Expected outputs of one case as a WORD:
 //   bits 0..5  state
@@ -352,6 +361,11 @@ const asc = [
     symbol('Motor_Test_Result', ['DB', SYMBOLS.result], ['DB', SYMBOLS.result], 'Motor_Proc test result'),
     ...codes.map((code, i) => symbol(expect_name(i), ['DB', SYMBOLS.expect + i], ['DB', SYMBOLS.expect + i],
         `Motor_Proc test expectations of state ${code}`)),
+    symbol('Motor_EMLT', ['FB', SYMBOLS.emulator], ['FB', SYMBOLS.emulator], 'motor emulator'),
+    symbol('Motor_Loop_Tester', ['FC', SYMBOLS.loop_test], ['FC', SYMBOLS.loop_test], 'Motor_Proc closed-loop test'),
+    symbol('Motor_Loop_Inst', ['DB', SYMBOLS.loop_inst], ['FB', SYMBOLS.motor_proc], 'Motor_Proc instance for the closed-loop test'),
+    symbol('Motor_Loop_EMLT', ['DB', SYMBOLS.loop_emulator], ['FB', SYMBOLS.emulator], 'motor emulator instance for the closed-loop test'),
+    symbol('Motor_Loop_Result', ['DB', SYMBOLS.loop_result], ['DB', SYMBOLS.loop_result], 'Motor_Proc closed-loop test result'),
 ];
 for (const variant of STEP7_VARIANTS) {
     const scl_name = `${OUT_DIR}Motor_Test(${variant.name}).scl`;
@@ -643,5 +657,22 @@ console.log(`${portal_name}: ${total} cases in ${codes.length} DBs`);
 for (const platform of Object.keys(ENCODINGS)) {
     const scl_name = `Motor_Proc(${platform}).scl`;
     write_scl(OUT_DIR + scl_name, Deno.readTextFileSync(new URL(scl_name, root)), platform);
+    console.log(`${OUT_DIR}${scl_name}: copied`);
+}
+
+// ---- the closed-loop test ----
+
+for (const [platform, title] of [['step7', 'Step 7'], ['pcs7', 'PCS7'], ['portal', 'TIA Portal (S7-1200 or S7-1500)']]) {
+    const name = `${OUT_DIR}Motor_Loop_Test(${platform}).scl`;
+    write_scl(name, loop_source(platform, title, SYMBOLS), platform);
+    console.log(`${name}: ${RUNS.length} runs, ${STEPS.length} steps`);
+}
+
+// ---- copies of the motor emulator ----
+// Kept in tools/ as UTF-8 with LF line endings, like Motor_Proc.
+
+for (const platform of ['step7', 'portal']) {
+    const scl_name = `Motor_EMLT(${platform}).scl`;
+    write_scl(OUT_DIR + scl_name, Deno.readTextFileSync(new URL('tools/' + scl_name, root)), platform);
     console.log(`${OUT_DIR}${scl_name}: copied`);
 }
