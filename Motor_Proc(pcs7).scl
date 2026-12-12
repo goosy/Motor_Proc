@@ -7,7 +7,7 @@ TITLE = 'Motor Controller'
 {
     S7_m_c := 'true'
 }
-VERSION:'1.1'
+VERSION:'1.2'
 KNOW_HOW_PROTECT
 AUTHOR:Goosy
 NAME:MotorPrc

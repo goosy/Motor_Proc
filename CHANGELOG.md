@@ -1,5 +1,47 @@
 # Changelog
 
+## v1.2 - 2026-12-12
+
+The input `stateless` is replaced by `run_wired`: generate the instance DBs
+again. Otherwise the behavior is unchanged, except when `run_wired` is
+switched while the block runs.
+
+### Changed
+
+- **Breaking:** the input `stateless` is replaced by `run_wired`, its inverse,
+  default TRUE: the run feedback is wired. A motor that set `stateless` TRUE
+  now sets `run_wired` FALSE.
+- The two state machine definitions are merged into `motor_state.schematex`;
+  `motor_stateless.schematex` is removed. Its header now holds a Prologue and
+  an Epilogue, assignments run in their order before and after the
+  transitions: the signals and the command filter, and the reset of the
+  commands. `motor_state.drawio` shows the one machine.
+- Switching `run_wired` off while the block runs no longer forces the state to
+  UNKNOWN: the state stays until a start or stop command, which then ends in
+  UNKNOWN as for any motor without run feedback.
+- The comments of the Step 7 version are in English.
+- `deno task check` and the one-cycle PLC test also cover a motor without run
+  feedback in every state (18432 cases); the check also compares the retained
+  signals and the commands.
+
+## v1.2 - 2026-12-12 (中文)
+
+输入 `stateless` 改为 `run_wired`，需重新生成背景块。除运行中切换 `run_wired`
+的情况外，行为不变。
+
+### 变更
+
+- **不兼容：** 输入 `stateless` 改为取反的 `run_wired`，默认 TRUE，表示运行反馈已接线。
+  原来设 `stateless` 为 TRUE 的电机，改为设 `run_wired` 为 FALSE。
+- 两个状态机定义合并为 `motor_state.schematex`，删除 `motor_stateless.schematex`。
+  文件头新增 Prologue（前序）和 Epilogue（后序）两段，都是按顺序执行的赋值，分别在转换之前和
+  之后执行：前者计算信号、过滤命令，后者清零命令。`motor_state.drawio` 只画一个状态机。
+- 运行中关闭 `run_wired` 时不再强制转为 UNKNOWN：状态保持到下一个启动或停止命令，
+  之后像无运行反馈的电机一样回到 UNKNOWN。
+- Step 7 版的注释改为英文。
+- `deno task check` 和单周期 PLC 测试也覆盖无运行反馈的电机处于任何状态的情况（18432 种）；
+  检查还对比保持的信号和命令。
+
 ## v1.1 - 2026-12-07
 
 The block interface is unchanged; the control logic is rewritten as a state
