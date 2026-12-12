@@ -1,4 +1,4 @@
-// Interpreter of motor_state.schematex and motor_stateless.schematex.
+// Interpreter of motor_state.schematex and motor_unwired.schematex.
 //
 // It runs the state machine for one PLC cycle and gives the expected outputs.
 // Used by check_state.js and gen_tester.js. The state machine files may only
@@ -9,7 +9,7 @@ const root = new URL('../', import.meta.url);
 export const read = name => Deno.readTextFileSync(new URL(name, root));
 
 export const STATES = { UNKNOWN: 0, STOPED: 1, STARTING: 2, RUNNING: 4, STOPPING: 8, START_FAILURE: 16, STOP_FAILURE: 32 };
-export const STATELESS_STATES = [STATES.UNKNOWN, STATES.STARTING, STATES.STOPPING];
+export const UNWIRED_STATES = [STATES.UNKNOWN, STATES.STARTING, STATES.STOPPING];
 export const TIMED_STATES = [STATES.STARTING, STATES.STOPPING];
 // The Events lines of motor_state.schematex: { names, steps }. names is the
 // command inputs in the order of priority; a step is { discard, cond } or
@@ -40,7 +40,7 @@ export const COMMANDS = EVENTS.names; // in order of priority
 // The bit k of a case number is the input INPUTS[k].
 export const INPUTS = [
     'run', 'remote', 'enable_run', 'error', ...COMMANDS,
-    'was_running', 'overtime', 'emergency', 'run_coil', 'stateless',
+    'was_running', 'overtime', 'emergency', 'run_coil', 'run_wired',
 ];
 export const OUTPUTS = ['state', 'run_coil', 'start_coil', 'stop_coil', 'E_stop_coil', 'emergency'];
 
@@ -53,17 +53,17 @@ export function* cases() {
     for (const code of Object.values(STATES)) for (let bits = 0; bits < 1 << INPUTS.length; bits++) {
         const input = { _state: code, bits };
         INPUTS.forEach((name, k) => input[name] = !!(bits >> k & 1));
-        if (input.stateless && (input.was_running || !STATELESS_STATES.includes(code))) continue;
+        if (!input.run_wired && (input.was_running || !UNWIRED_STATES.includes(code))) continue;
         if (input.overtime && !TIMED_STATES.includes(code)) continue;
         yield input;
     }
 }
 
 // Each file holds one machine: a composite state with the states inside.
-const MACHINE_FILES = ['motor_state.schematex', 'motor_stateless.schematex'];
+const MACHINE_FILES = ['motor_state.schematex', 'motor_unwired.schematex'];
 
 // The machine that runs a case, by the name of its composite state.
-export const machine_name = input => input.stateless ? 'MOTOR_STATELESS' : 'MOTOR_STATE';
+export const machine_name = input => input.run_wired ? 'MOTOR_STATE' : 'MOTOR_UNWIRED';
 
 // Returns the machines by name, each with its transitions and actions by state.
 export function parse_machines() {

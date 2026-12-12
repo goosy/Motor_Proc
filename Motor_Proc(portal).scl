@@ -11,7 +11,7 @@ VAR_INPUT
   remote : Bool := TRUE;         // remote mode, emergency stop is not limited by this
   enable_run : Bool := TRUE;     // enable to start (such as stored energy, high voltage in place, etc.)
   run : Bool;                    // run state input
-  stateless : Bool;              // indicates that the motor has no running state, and no longer judges the start and stop according to the run input
+  run_wired : Bool := TRUE;      // the run feedback is wired; FALSE: start and stop are not judged by the run input
   error : Bool;                  // indicates motor error
   over_time : DInt := 5000;      // coil output timeout (ms)
   delaytime AT over_time : TIME; // same as above, TIME type
@@ -24,7 +24,7 @@ VAR_IN_OUT
 END_VAR
 
 VAR_OUTPUT
-  run_coil : Bool;               // running output coil until stop_CMD. Used in stateless mode
+  run_coil : Bool;               // running output coil until stop_CMD. Used without run feedback
   start_coil : Bool;             // start output, used in self-sustaining motors with start. withdraw signal after motor start or after timeout
   stop_coil : Bool;              // stop output, the signal is withdrawn after the motor stops or after a timeout
   E_stop_coil : Bool;            // emergency stop output
@@ -58,14 +58,14 @@ END_VAR
 BEGIN
 
 // State machine, implements motor_state.schematex
-// input: remote enable_run stateless error start_CMD stop_CMD E_stop_CMD
+// input: remote enable_run run_wired error start_CMD stop_CMD E_stop_CMD
 // output: run_coil start_coil stop_coil E_stop_coil state
 // inner: run_signal stop_signal emergency
 
 // **** conditions ****
 #was_running := #run_signal;
-#run_signal := #run AND NOT #stateless;
-#stop_signal := NOT #run AND NOT #stateless;
+#run_signal := #run AND #run_wired;
+#stop_signal := NOT #run AND #run_wired;
 #blocked := NOT #remote OR #error;
 
 // **** events, see Events in motor_state.schematex ****
@@ -83,8 +83,8 @@ BEGIN
 
 // **** transitions ****
 #last_state := #_state;
-// a stateless motor only has the states UNKNOWN STARTING STOPPING
-IF #stateless AND #_state <> #STARTING AND #_state <> #STOPPING THEN
+// a motor without run feedback only has the states UNKNOWN STARTING STOPPING
+IF NOT #run_wired AND #_state <> #STARTING AND #_state <> #STOPPING THEN
   #_state := #UNKNOWN;
 END_IF;
 
@@ -115,7 +115,7 @@ CASE #_state OF
     ELSIF #run_signal AND NOT #was_running THEN
       #_state := #RUNNING;
     ELSIF #blocked OR NOT #enable_run OR #delayon.Q THEN
-      IF #stateless THEN
+      IF NOT #run_wired THEN
         #_state := #UNKNOWN;
       ELSIF #run_signal THEN
         #_state := #RUNNING;
@@ -154,7 +154,7 @@ CASE #_state OF
     ELSIF #stop_signal AND #was_running THEN
       #_state := #STOPED;
     ELSIF (#blocked AND NOT #emergency) OR #delayon.Q THEN
-      IF #stateless THEN
+      IF NOT #run_wired THEN
         #_state := #UNKNOWN;
       ELSIF #stop_signal THEN
         #_state := #STOPED;

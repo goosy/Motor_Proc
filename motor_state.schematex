@@ -1,7 +1,7 @@
 stateDiagram-v2
 
 %% State machine of Motor_Proc for a motor with run feedback. A motor without it
-%% follows motor_stateless.schematex. The SCL files and motor_state.drawio follow
+%% follows motor_unwired.schematex. The SCL files and motor_state.drawio follow
 %% both files. After a change, "deno task check" checks the SCL files.
 %%
 %% Syntax: FROM --> TO : event, event [condition] / action
@@ -17,7 +17,7 @@ stateDiagram-v2
 %%   3. "entry" runs once when the state is entered, "do" runs in every cycle while
 %%      the state is active. The action of a transition runs before both. A
 %%      transition from a state to itself runs "entry" again.
-%%   4. stateless is a fixed property of the motor, not switched while running.
+%%   4. run_wired is a fixed property of the motor, not switched while running.
 %%   5. A PLC restart is not a transition: the state machine continues with the
 %%      retained state and variables. [*] only applies to a new instance DB.
 %%   6. A motor error never makes the block act on the motor: in RUNNING and
@@ -50,7 +50,7 @@ stateDiagram-v2
 %%   overtime     over_time has elapsed since the last restart_timer
 %%   emergency    the current or last stop is an emergency stop
 
-%% ---- motor with run feedback (!stateless) ----
+%% ---- motor with run feedback (run_wired) ----
 state MOTOR_STATE {
   [*] --> UNKNOWN : / run_coil := FALSE
 

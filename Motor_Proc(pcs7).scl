@@ -39,11 +39,11 @@ run { // run state input
     S7_m_c := 'true';
     S7_dynamic := 'true'
 } : BOOL := FALSE;
-stateless { // the motor has no run feedback, start and stop are not judged by the run input
-    S7_shortcut := 'Stateless';
+run_wired { // the run feedback is wired; FALSE: start and stop are not judged by the run input
+    S7_shortcut := 'Run wired';
     S7_m_c := 'true';
     S7_dynamic := 'true'
-} : BOOL := FALSE;
+} : BOOL := TRUE;
 error { // motor error
     S7_shortcut := 'Motor error';
     S7_m_c := 'true';
@@ -120,14 +120,14 @@ END_VAR
 BEGIN
 
 // State machine, implements motor_state.schematex
-// input: remote enable_run stateless error start_CMD stop_CMD E_stop_CMD
+// input: remote enable_run run_wired error start_CMD stop_CMD E_stop_CMD
 // output: run_coil start_coil stop_coil E_stop_coil state
 // inner: run_signal stop_signal emergency
 
 // **** conditions ****
 was_running := run_signal;
-run_signal := run AND NOT stateless;
-stop_signal := NOT run AND NOT stateless;
+run_signal := run AND run_wired;
+stop_signal := NOT run AND run_wired;
 blocked := NOT remote OR error;
 
 // **** events, see Events in motor_state.schematex ****
@@ -145,8 +145,8 @@ delayon(IN := (_state = STARTING) OR (_state = STOPPING), PT := delaytime);
 
 // **** transitions ****
 last_state := _state;
-// a stateless motor only has the states UNKNOWN STARTING STOPPING
-IF stateless AND _state <> STARTING AND _state <> STOPPING THEN
+// a motor without run feedback only has the states UNKNOWN STARTING STOPPING
+IF NOT run_wired AND _state <> STARTING AND _state <> STOPPING THEN
   _state := UNKNOWN;
 END_IF;
 
@@ -177,7 +177,7 @@ CASE _state OF
     ELSIF run_signal AND NOT was_running THEN
       _state := RUNNING;
     ELSIF blocked OR NOT enable_run OR delayon.Q THEN
-      IF stateless THEN
+      IF NOT run_wired THEN
         _state := UNKNOWN;
       ELSIF run_signal THEN
         _state := RUNNING;
@@ -216,7 +216,7 @@ CASE _state OF
     ELSIF stop_signal AND was_running THEN
       _state := STOPED;
     ELSIF (blocked AND NOT emergency) OR delayon.Q THEN
-      IF stateless THEN
+      IF NOT run_wired THEN
         _state := UNKNOWN;
       ELSIF stop_signal THEN
         _state := STOPED;

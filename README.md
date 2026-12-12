@@ -10,7 +10,7 @@ The motor control function block Motor_Proc (title `Motor Controller`), implemen
 | `Motor_Proc(portal).scl` | TIA Portal (S7-1200/1500) |
 | `Motor_Proc(pcs7).scl` | PCS7: same interface and code as the step7 version, with attributes added (`S7_m_c`, `S7_shortcut`, `S7_dynamic`, ...) |
 | `motor_state.schematex` | State machine of a motor with run feedback |
-| `motor_stateless.schematex` | State machine of a motor without run feedback |
+| `motor_unwired.schematex` | State machine of a motor without run feedback (`run_wired` FALSE) |
 | `motor_state.drawio` | Diagram of the state machine |
 | `AS.yml` | Example GCL configuration |
 | `tools/` | Test tools: Deno scripts and the motor emulator Motor_EMLT |

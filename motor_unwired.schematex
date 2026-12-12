@@ -1,9 +1,9 @@
 stateDiagram-v2
 
-%% State machine of Motor_Proc for a motor without run feedback (stateless).
+%% State machine of Motor_Proc for a motor without run feedback (!run_wired).
 %% Syntax, rules, events and signals are those of motor_state.schematex.
 
-state MOTOR_STATELESS {
+state MOTOR_UNWIRED {
   [*] --> UNKNOWN : / run_coil := FALSE
 
   state UNKNOWN {

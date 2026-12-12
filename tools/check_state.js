@@ -1,5 +1,5 @@
 // Check that the SCL files implement motor_state.schematex and
-// motor_stateless.schematex.
+// motor_unwired.schematex.
 //
 // Usage: deno task check
 //

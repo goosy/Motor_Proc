@@ -57,7 +57,7 @@ list :
   - comment: C电机
     DB: [PUMP-001C, DB+]
     # 省略 error(默认FALSE) remote(默认TRUE) 参数时，必须保证PLC运行时不被改变
-    stateless: true       # 指示没有运行状态
+    # 未配置 run：没有运行状态反馈，背景块的 run_wired 自动写为 FALSE
     stop_action: DO03-08  # 只能关阀
 
 ...

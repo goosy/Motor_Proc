@@ -23,7 +23,7 @@ const SETUP_TIMEOUT = 2000;  // time limit of the setup step (ms)
 //          stopping and error FALSE, ENStart ENStop ENEStop ENRun remote TRUE,
 //          start_time START_TIME, stop_time STOP_TIME, mode the wiring
 //   proc   values of the Motor_Proc instance; defaults: enable_run TRUE,
-//          stateless FALSE, over_time OVER_TIME
+//          run_wired TRUE, over_time OVER_TIME
 //   start  the state Motor_Proc settles in after a restart (default STOPED)
 // The setup writes the values, restarts Motor_Proc (_state UNKNOWN, emergency
 // FALSE, run_coil TRUE if the motor runs, else FALSE) and waits for start.
@@ -317,8 +317,8 @@ export const SCENARIOS = [
         }],
     },
     {
-        title: 'a motor without run feedback (stateless): start and stop end in UNKNOWN',
-        setup: { proc: { stateless: true }, start: 'UNKNOWN' },
+        title: 'a motor without run feedback (run_wired FALSE): start and stop end in UNKNOWN',
+        setup: { proc: { run_wired: false }, start: 'UNKNOWN' },
         steps: [{
             note: 'start_CMD', cmd: 'start', until: { state: 'UNKNOWN' }, seen: { state: 'STARTING' },
             check: { run_coil: true, start_coil: false, 'emlt.running': true },
@@ -346,7 +346,7 @@ function setup_step(run) {
             start_time: START_TIME, stop_time: STOP_TIME, mode: run.wire, ...setup.emlt,
         },
         proc: {
-            enable_run: true, stateless: false, over_time: OVER_TIME, ...setup.proc,
+            enable_run: true, run_wired: true, over_time: OVER_TIME, ...setup.proc,
             // a restart keeps run_coil: TRUE for a running motor, which WIRE_RUN
             // would stop otherwise
             _state: STATES.UNKNOWN, run_coil: !!setup.emlt?.running, emergency: false,

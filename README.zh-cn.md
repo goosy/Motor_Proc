@@ -10,7 +10,7 @@
 | `Motor_Proc(portal).scl` | TIA Portal（S7-1200/1500） |
 | `Motor_Proc(pcs7).scl` | PCS7，与 step7 版接口、代码相同，只多了属性（`S7_m_c`、`S7_shortcut`、`S7_dynamic` 等） |
 | `motor_state.schematex` | 有运行反馈的电机的状态机 |
-| `motor_stateless.schematex` | 无运行反馈的电机的状态机 |
+| `motor_unwired.schematex` | 无运行反馈的电机（`run_wired` 为 FALSE）的状态机 |
 | `motor_state.drawio` | 状态机的图 |
 | `AS.yml` | GCL 配置示例 |
 | `tools/` | 测试工具：Deno 脚本和电机模拟器 Motor_EMLT |
